@@ -8,8 +8,8 @@ import { put } from './store'
 
 const md = (s: string) => fmt('2024-' + s)
 
-export function AddPlant({ today, plants, close }: { today: string; plants: Plant[]; close: () => void }) {
-  const [q, setQ] = useState('')
+export function AddPlant({ today, plants, start = '', close }: { today: string; start?: string; plants: Plant[]; close: () => void }) {
+  const [q, setQ] = useState(start)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const [cands, setCands] = useState<Candidate[] | null>(null)

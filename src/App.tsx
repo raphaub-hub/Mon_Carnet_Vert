@@ -216,22 +216,25 @@ function Constrained({ plants, today, close, reopen, toGarden }: { plants: Plant
 
 function Garden({ plants, today }: { plants: Plant[]; today: string }) {
   const [q, setQ] = useState('')
-  const [adding, setAdding] = useState(false)
+  /** Texte de départ de l'ajout ; null : écran fermé. */
+  const [adding, setAdding] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
-  if (adding) return <div data-busy=""><AddPlant today={today} plants={plants} close={() => setAdding(false)} /></div>
+  if (adding !== null) return <div data-busy=""><AddPlant today={today} plants={plants} start={adding} close={() => { setAdding(null); setQ('') }} /></div>
   if (settings) return <Settings close={() => setSettings(false)} />
   const cur = plants.find(p => p.id === open)
   if (cur) return <div data-busy=""><PlantPage plant={cur} close={() => setOpen(null)} /></div>
   const l = plants.filter(p => `${title(p)} ${p.place}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   return <>
     <header><h1>Mon jardin</h1><button className="link" onClick={() => setSettings(true)}>Réglages</button></header>
-    <button className="main wide" onClick={() => setAdding(true)}>Ajouter une plante</button>
+    <button className="main wide" onClick={() => setAdding('')}>Ajouter une plante</button>
     <CatalogNews plants={plants} />
     {plants.length > 5 && <input id="garden-search" type="search" placeholder="Chercher dans mon jardin" aria-label="Chercher dans mon jardin" value={q} onChange={e => setQ(e.target.value)} />}
     <ul className="cards">{l.map(p => <li key={p.id}><button onClick={() => { setOpen(p.id); scrollTo(0, 0) }}>
       <b>{title(p)}</b><span className={p.tasks.length ? '' : 'warn'}>{[p.place, p.tasks.length ? `${p.tasks.length} tâche${p.tasks.length > 1 ? 's' : ''} par an` : !p.catalogKey && searchCatalog(p.name).length ? 'entretien disponible au catalogue' : 'aucune tâche définie'].filter(Boolean).join(', ')}</span>
     </button></li>)}</ul>
+    {plants.length > 0 && !l.length && <div className="confirm"><p>« {q.trim()} » n’est pas encore dans votre jardin.</p>
+      <button className="main" onClick={() => { setAdding(q.trim()); scrollTo(0, 0) }}>L’ajouter</button></div>}
     {!plants.length && <p className="mute">Votre jardin est vide pour l’instant.</p>}
   </>
 }

@@ -22,3 +22,10 @@ test('chaque plante et chaque autre nom se retrouve par son propre nom', () => {
 test('photo : chaque nom latin mène à sa plante', () => {
   for (const c of CATALOG) for (const l of c.latin) expect(matchCatalog(l)?.key, l).toBe(c.key)
 })
+
+test('variété inconnue : la plante est proposée quand même', () => {
+  const names = (q: string) => searchCatalog(q).map(h => h.name)
+  expect(names('Glycine du Japon')).toEqual(['Glycine du Japon'])
+  expect(names('glycine blanche')).toEqual(['Glycine'])
+  expect(names('arbre inconnu')).toEqual([])
+})

@@ -75,13 +75,15 @@ export const ALIASES: Record<string, string[]> = {
   "rhododendron": ["Rhodo"],
   "dipladenia": ["Mandevilla"],
   "vigne": ["Vigne", "Raisin"],
-  "glycine": ["Wisteria"],
+  "glycine": ["Glycine du Japon", "Glycine de Chine", "Wisteria"],
   "romarin": ["Romarin rampant"],
   "tomate": ["Tomate cerise"],
   "ail": ["Échalote"],
 }
 
 const SMALL = new Set(['a', 'au', 'aux', 'd', 'de', 'des', 'du', 'en', 'et', 'l', 'la', 'le', 'les', 'ou'])
+/** Trop vagues pour chercher une plante avec ce seul mot. */
+const VAGUE = new Set(['arbre', 'arbuste', 'bulbe', 'faux', 'fausse', 'fleur', 'grand', 'grande', 'haie', 'herbe', 'petit', 'petite', 'plante', 'pied'])
 const words = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/œ/gi, 'oe').toLowerCase()
   .split(/[^a-z0-9]+/).filter(w => w && !SMALL.has(w)).map(w => (w.length > 3 ? w.replace(/[sx]$/, '') : w))
 
@@ -119,5 +121,11 @@ export function searchCatalog(text: string): Hit[] {
   }
   // Nom latin complet dont seul le genre est au catalogue.
   const entry = matchCatalog(text)
-  return entry ? [{ entry, name: entry.name }] : []
+  if (entry) return [{ entry, name: entry.name }]
+  // « glycine blanche », « rosier rouge » : le premier mot suffit quand le reste est inconnu.
+  if (q.length < 2 || q[0].length < 4 || VAGUE.has(q[0])) return []
+  return CATALOG.flatMap(entry => {
+    const name = [entry.name, ...(ALIASES[entry.key] ?? [])].find(n => words(n)[0] === q[0])
+    return name ? [{ entry, name }] : []
+  })
 }
