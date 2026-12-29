@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { addDays, dayNum, fmt, fmtRange, iso, KINDS, slotEnd, uid, type Kind, type Plant, type Slot, type TaskDef } from './model'
 import { MAX_GAP, openOccurrences, plan, type Occurrence, type Planned } from './planner'
 import { exportJson, parseBackup, put, remove, replaceAll, useData, useStoreError } from './store'
-import { AddPlant, PotBox, TaskEditor } from './AddPlant'
+import { AddPlant, Facts, PotBox, TaskEditor } from './AddPlant'
+import { CATALOG_V } from './catalog'
+import { refresh } from './refresh'
 import { RangeCalendar } from './RangeCalendar'
 import { getKey, setKey } from './plantnet'
 import { searchCatalog } from './search'
@@ -225,12 +227,25 @@ function Garden({ plants, today }: { plants: Plant[]; today: string }) {
   return <>
     <header><h1>Mon jardin</h1><button className="link" onClick={() => setSettings(true)}>Réglages</button></header>
     <button className="main wide" onClick={() => setAdding(true)}>Ajouter une plante</button>
+    <CatalogNews plants={plants} />
     {plants.length > 5 && <input id="garden-search" type="search" placeholder="Chercher dans mon jardin" aria-label="Chercher dans mon jardin" value={q} onChange={e => setQ(e.target.value)} />}
     <ul className="cards">{l.map(p => <li key={p.id}><button onClick={() => { setOpen(p.id); scrollTo(0, 0) }}>
       <b>{title(p)}</b><span className={p.tasks.length ? '' : 'warn'}>{[p.place, p.tasks.length ? `${p.tasks.length} tâche${p.tasks.length > 1 ? 's' : ''} par an` : !p.catalogKey && searchCatalog(p.name).length ? 'entretien disponible au catalogue' : 'aucune tâche définie'].filter(Boolean).join(', ')}</span>
     </button></li>)}</ul>
     {!plants.length && <p className="mute">Votre jardin est vide pour l’instant.</p>}
   </>
+}
+
+/** Le catalogue a changé depuis l'ajout de certaines plantes : une seule question pour tout le jardin. */
+function CatalogNews({ plants }: { plants: Plant[] }) {
+  const news = plants.map(refresh).filter(r => r && r.added.length + r.moved.length > 0) as NonNullable<ReturnType<typeof refresh>>[]
+  if (!news.length) return null
+  const n = news.reduce((s, r) => s + r.added.length + r.moved.length, 0)
+  const md = (t: TaskDef) => `${t.label.toLowerCase()}, ${fmtRange('2024-' + t.start, '2024-' + t.end)}`
+  return <div className="confirm" id="catalog-news"><p>Le catalogue a été vérifié : {n > 1 ? `${n} soins ajoutés ou corrigés` : 'un soin ajouté ou corrigé'} pour {news.length > 1 ? `${news.length} de vos plantes` : title(news[0].plant)}. Ce que vous avez modifié reste tel quel.</p>
+    <details><summary>Voir lesquels</summary><ul>{news.map(r => <li key={r.plant.id}><b>{title(r.plant)}</b> {[...r.added.map(t => `Nouveau : ${md(t)}`), ...r.moved.map(t => `Période corrigée : ${md(t)}`)].join('. ')}.</li>)}</ul></details>
+    <button className="main" onClick={() => news.forEach(r => put('plants', r.next))}>Mettre à jour</button>
+    <button className="link" onClick={() => news.forEach(r => put('plants', { ...r.plant, catalogV: CATALOG_V }))}>Garder comme avant</button></div>
 }
 
 function PlantPage({ plant, close }: { plant: Plant; close: () => void }) {
@@ -247,9 +262,10 @@ function PlantPage({ plant, close }: { plant: Plant; close: () => void }) {
       <label>Variété<input id="p-var" defaultValue={plant.variety} onBlur={e => set({ variety: e.target.value.trim() })} /></label>
       <label>Emplacement<input id="p-place" defaultValue={plant.place} onBlur={e => set({ place: e.target.value.trim() })} /></label>
     </div>
+    <Facts catalogKey={plant.catalogKey} />
     <h2>Entretien</h2>
     {offers.length > 0 && <div className="confirm"><p>Le catalogue connaît cette plante. Ajouter son entretien ? Ce que vous avez saisi est conservé.</p>
-      {offers.map(({ entry, name }) => <button key={entry.key} className="main" onClick={() => set({ catalogKey: entry.key, tasks: [...plant.tasks, ...entry.tasks.filter(t => !plant.tasks.some(x => x.id === t.id))] })}>{name}</button>)}</div>}
+      {offers.map(({ entry, name }) => <button key={entry.key} className="main" onClick={() => set({ catalogKey: entry.key, catalogV: CATALOG_V, tasks: [...plant.tasks, ...entry.tasks.filter(t => !plant.tasks.some(x => x.id === t.id))] })}>{name}</button>)}</div>}
     <PotBox tasks={plant.tasks} catalogKey={plant.catalogKey} onChange={setTasks} />
     <TaskEditor tasks={plant.tasks} onChange={setTasks} />
     {sure ? <div className="confirm"><p>Retirer cette plante et ses tâches ?</p><button className="danger" onClick={() => { remove('plants', plant); close() }}>Retirer</button><button className="link" onClick={() => setSure(false)}>Garder</button></div>

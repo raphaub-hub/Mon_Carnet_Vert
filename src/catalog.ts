@@ -1,5 +1,8 @@
 import type { TaskDef } from './model'
 
+/** À augmenter quand des soins changent ; les tâches ajoutées portent alors ce numéro dans `v`. Le jardin les propose. */
+export const CATALOG_V = 2
+
 export interface CatalogEntry { key: string; name: string; latin: string[]; tasks: TaskDef[] }
 
 /** D'où vient chaque période. Quand la source ne donne qu'une saison, elle est traduite en mois (printemps : mi-mars à mai…). « usage » : pas de source citée, à relire. */
@@ -7,9 +10,69 @@ export const SOURCES: Record<string, { name: string; url?: string }> = {
   gamma: { name: 'Calendrier des tailles GAMMA', url: 'https://www.gamma.be/fr/conseils-bricolage/a/calendrier-des-tailles' },
   consoglobe: { name: 'consoGlobe', url: 'https://www.consoglobe.com/calendrier-jardin-mois-par-mois-cg' },
   jardinermalin: { name: 'Jardiner Malin', url: 'https://www.jardiner-malin.fr/fiche/taille-arbuste-a-fleurs.html' },
+  wikipedia: { name: 'Wikipédia', url: 'https://fr.wikipedia.org' },
+  gerbeaud: { name: 'Gerbeaud', url: 'https://www.gerbeaud.com' },
   rhs: { name: 'Royal Horticultural Society', url: 'https://www.rhs.org.uk/plants/types/perennials/dividing' },
   plantura: { name: 'Plantura', url: 'https://plantura.garden/uk/?p=18565' },
   usage: { name: 'Usage courant, à vérifier pour votre jardin' },
+}
+
+/** À savoir, affiché avec la plante : tenue au froid et toxicité, d'après Wikipédia. */
+export const FACTS: Record<string, { cold?: string; toxic?: string }> = {
+  "hortensia": { toxic: "Feuilles, écorce et bourgeons toxiques." },
+  "hortensia-grimpant": { cold: "Jusqu’à −30 °C." },
+  "forsythia": { cold: "Jusqu’à −25 °C." },
+  "lilas": { toxic: "Toxique à forte dose." },
+  "rhododendron": { toxic: "Feuilles toxiques, miel aussi." },
+  "azalee": { toxic: "Feuilles toxiques, miel aussi." },
+  "laurier-cerise": { toxic: "Toute la plante est toxique, surtout les graines." },
+  "laurier-tin": { toxic: "Fruits purgatifs." },
+  "laurier-rose": { cold: "Gèle vers −5 °C, −9 à −12 °C pour les variétés rustiques.", toxic: "Toute la plante est très toxique, dangereuse pour le cœur." },
+  "buis": { cold: "Résiste au gel.", toxic: "Toxique si on en mange. La sève irrite la peau." },
+  "troene": { toxic: "Baies dangereuses pour les enfants et les chiens, feuilles mortelles pour les chevaux." },
+  "thuya": { toxic: "Dangereux pour les chiens, les chevaux et les bovins." },
+  "if": { toxic: "Toute la plante est toxique, la graine est mortelle." },
+  "hetre": { toxic: "Faînes légèrement toxiques en grande quantité." },
+  "houx": { cold: "Gels passagers jusqu’à −15 °C.", toxic: "Baies légèrement toxiques." },
+  "oranger-mexique": { cold: "Jusqu’à −10 °C, à l’abri des courants d’air froid." },
+  "hibiscus": { cold: "Jusqu’à −15 °C." },
+  "amelanchier": { cold: "Jusqu’à −30 °C." },
+  "glycine": { toxic: "Graines toxiques." },
+  "clematite-ete": { toxic: "Toxique pour les humains et les chiens." },
+  "clematite-printemps": { toxic: "Toxique pour les humains et les chiens." },
+  "chevrefeuille": { toxic: "Baies considérées comme toxiques." },
+  "jasmin-etoile": { cold: "Environ −15 °C à l’abri du vent. Le feuillage gèle dès −7 °C.", toxic: "Toute la plante est toxique." },
+  "jasmin-hiver": { cold: "Jusqu’à −15 °C." },
+  "lierre": { cold: "Jusqu’à −25 °C.", toxic: "Baies très toxiques. Les feuilles peuvent irriter la peau." },
+  "bambou": { cold: "−20 à −30 °C selon la variété." },
+  "dahlia": { cold: "Craint le gel.", toxic: "Peut irriter la peau." },
+  "bulbes-printemps": { toxic: "Bulbes de tulipe toxiques." },
+  "hellebore": { cold: "Environ −25 °C pour la rose de Noël.", toxic: "Toute la plante est toxique. Mettez des gants." },
+  "cerisier-japon": { cold: "Environ −26 °C." },
+  "figuier": { cold: "Jusqu’à −15 à −18 °C.", toxic: "La sève irrite la peau, surtout au soleil." },
+  "thym": { cold: "Jusqu’à −15 °C." },
+  "tomate": { cold: "Ne supporte pas moins de 2 °C.", toxic: "Feuilles, tiges et fruits verts toxiques." },
+  "courgette": { cold: "Craint le gel.", toxic: "Ne mangez pas une courgette amère : l’amertume signale un poison que la cuisson ne détruit pas." },
+  "iris": { toxic: "Certaines espèces sont toxiques, dont l’iris des marais." },
+  "citronnier": { cold: "Environ −5 °C." },
+  "bananier": { cold: "Environ −12 °C pour Musa basjoo." },
+  "strelitzia": { cold: "Jusqu’à −5 °C. Les feuilles s’abîment sous −2 °C.", toxic: "Graines toxiques." },
+  "cordyline": { cold: "Jusqu’à −8 °C, brièvement −13 °C par temps sec." },
+  "palmier-nain": { cold: "Brèves gelées jusqu’à −12 °C." },
+  "palmier-chanvre": { cold: "Jusqu’à −15 °C, −8 °C pour un jeune plant. Le feuillage souffre dès −12 °C." },
+  "cycas": { toxic: "Très toxique, peut être mortel." },
+  "fougere-arborescente": { cold: "Environ −5 °C." },
+  "alocasia": { cold: "Survit rarement à un hiver froid.", toxic: "Rhizome irritant." },
+  "colocasia": { toxic: "Toxique crue." },
+  "gunnera": { cold: "Jusqu’à −10 °C avec une protection." },
+  "fatsia": { cold: "Jusqu’à −15 °C." },
+  "arum": { cold: "Craint le gel. ‘Crowborough’ tient jusqu’à −10 °C, planté profond et paillé.", toxic: "Toxique : brûle la bouche et la gorge." },
+  "mimosa": { cold: "Jusqu’à −7 à −10 °C." },
+  "fuchsia": { cold: "Craint le gel, sauf Fuchsia magellanica en climat doux." },
+  "photinia": { cold: "Jusqu’à −15 °C." },
+  "arbousier": { cold: "Jusqu’à −15 °C.", toxic: "Fruit cru indigeste en grande quantité." },
+  "albizia": { cold: "Environ −10 °C, −25 °C pour certaines variétés." },
+  "ceanothe": { cold: "Environ −7 °C pour les persistants, −15 °C pour les caducs." },
 }
 
 /** Rempotage ajouté quand la plante est cultivée en pot. */

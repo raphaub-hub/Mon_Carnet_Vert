@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { DEMO, KIND_LIST } from './App'
-import { ALWAYS_POTTED, CATALOG, matchCatalog, repotTask, SOURCES, type CatalogEntry } from './catalog'
+import { ALWAYS_POTTED, CATALOG, CATALOG_V, FACTS, matchCatalog, repotTask, SOURCES, type CatalogEntry } from './catalog'
 import { fmt, KINDS, uid, type Kind, type Plant, type TaskDef } from './model'
 import { getKey, identify, IdentifyError, type Candidate } from './plantnet'
 import { searchCatalog } from './search'
@@ -28,10 +28,11 @@ export function AddPlant({ today, plants, close }: { today: string; plants: Plan
       <h1>{draft.name}</h1>
       {kinds.length > 0 && <p className="mute">Au programme : {kinds.join(', ')}</p>}
       {same.length > 0 && <p className="mute">Ou plutôt {same.map(c => <button key={c.key} className="link" onClick={() => choose(c.name, c, true)}>{c.name}</button>)}</p>}
+      <Facts catalogKey={draft.entry?.key} />
       <PotBox tasks={draft.tasks} catalogKey={draft.entry?.key} onChange={tasks => setDraft({ ...draft, tasks })} />
       {!draft.tasks.length && <p className="warn">Plante hors catalogue : ajoutez au moins une tâche ci-dessous.</p>}
       <button className="main wide" onClick={() => {
-        put('plants', { id: uid(), updatedAt: 0, name: draft.name, variety: variety.trim(), place: place.trim(), catalogKey: draft.entry?.key, addedOn: today, tasks: draft.tasks })
+        put('plants', { id: uid(), updatedAt: 0, name: draft.name, variety: variety.trim(), place: place.trim(), catalogKey: draft.entry?.key, catalogV: CATALOG_V, addedOn: today, tasks: draft.tasks })
         close()
       }}>Ajouter à mon jardin</button>
       <details><summary>Variété, emplacement</summary><div className="fields">
@@ -108,4 +109,9 @@ function Day({ id, label, value, onChange }: { id: string; label: string; value:
 export function PotBox({ tasks, catalogKey, onChange }: { tasks: TaskDef[]; catalogKey?: string; onChange: (t: TaskDef[]) => void }) {
   const on = tasks.some(t => t.id === 'rempoter')
   return <label className="pot"><input id="in-pot" type="checkbox" checked={on} onChange={() => onChange(on ? tasks.filter(t => t.id !== 'rempoter') : [...tasks, repotTask(catalogKey)])} />Cultivée en pot</label>
+}
+
+export function Facts({ catalogKey }: { catalogKey?: string }) {
+  const f = catalogKey && FACTS[catalogKey]
+  return f ? <dl className="facts">{f.cold && <><dt>Froid</dt><dd>{f.cold}</dd></>}{f.toxic && <><dt>Toxicité</dt><dd>{f.toxic}</dd></>}</dl> : null
 }

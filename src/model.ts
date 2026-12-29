@@ -3,11 +3,13 @@ export type Kind = 'taille' | 'engrais' | 'protection' | 'plantation' | 'recolte
 export interface TaskDef { id: string; label: string; kind: Kind; start: string; end: string; 
   /** Fréquence quand la tâche ne revient pas chaque année : simple texte, l'appli ne calcule rien avec. */
   freq?: string
-  note?: string; src?: string }
+  note?: string; src?: string
+  /** Version du catalogue où la tâche est apparue (absent : 1). */
+  v?: number }
 
 /** Identifiants uniques + updatedAt + deletedAt : de quoi fusionner deux appareils plus tard. */
 interface Synced { id: string; updatedAt: number; deletedAt?: number }
-export interface Plant extends Synced { name: string; variety: string; place: string; catalogKey?: string; addedOn: string; tasks: TaskDef[] }
+export interface Plant extends Synced { name: string; variety: string; place: string; catalogKey?: string; /** Version du catalogue déjà prise en compte (absent : 1). */ catalogV?: number; addedOn: string; tasks: TaskDef[] }
 /** Disponibilité du jour `date` au jour `end` inclus. Sans `end` (premières versions) : un seul jour. */
 export interface Slot extends Synced { date: string; end?: string }
 export const slotEnd = (s: Slot) => s.end ?? s.date
