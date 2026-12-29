@@ -109,6 +109,14 @@ export const FACTS: Record<string, { cold?: string; toxic?: string; src?: string
   "lis": { toxic: "Toute la plante, pollen compris, est très toxique pour les chats.", src: "PDSA, association vétérinaire" },
   "olivier": { cold: "Environ −15 °C en air sec, bien moins en sol humide ou en pot.", src: "Jardiner Malin" },
   "agapanthe": { cold: "Environ −5 à −8 °C, davantage selon les variétés.", src: "Jardiner Malin" },
+  "lantana": { cold: "Ne supporte que de très faibles gelées.", toxic: "Fruits verts et feuilles toxiques, dangereux pour les enfants." },
+  "canna": { cold: "Peu rustique. Rentrez les rhizomes là où il gèle fort." },
+  "cognassier": { cold: "Rustique." },
+  "aubergine": { cold: "Ne pousse plus sous 12 °C. À planter quand les nuits dépassent 10 °C." },
+  "poivron": { cold: "Craint le gel." },
+  "concombre": { cold: "Craint le gel." },
+  "courge": { cold: "Craint le gel." },
+  "basilic": { cold: "À protéger sous 10 °C." },
 }
 
 /** Rempotage ajouté quand la plante est cultivée en pot. */
@@ -387,7 +395,7 @@ export const CATALOG: CatalogEntry[] = [
     {"id": "taille", "label": "Taille", "kind": "taille", "start": "03-01", "end": "04-30", "src": "gamma"},
   ] },
   { key: "thym", name: "Thym", latin: ["Thymus"], tasks: [
-    {"id": "taille-apres-floraison", "label": "Taille après floraison", "kind": "taille", "start": "06-15", "end": "07-31", "src": "usage"},
+    {"id": "taille-apres-floraison", "label": "Taille après floraison", "kind": "taille", "start": "06-20", "end": "08-15", "src": "jardinermalin"},
     {"id": "diviser-si-besoin", "label": "Diviser, si besoin", "kind": "plantation", "start": "09-01", "end": "09-30", "src": "consoglobe"},
   ] },
   { key: "tomate", name: "Tomate", latin: ["Solanum lycopersicum"], tasks: [
@@ -679,7 +687,7 @@ export const CATALOG: CatalogEntry[] = [
     {"id": "engrais", "label": "Engrais terre de bruyère", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin", "v": 2},
   ] },
   { key: "pieris", name: "Andromède (pieris)", latin: ["Pieris"], tasks: [
-    {"id": "fleurs", "label": "Couper les fleurs fanées", "kind": "taille", "start": "04-15", "end": "06-15", "src": "usage"},
+    {"id": "fleurs", "label": "Couper les fleurs fanées", "kind": "taille", "start": "04-15", "end": "06-15", "src": "jardinermalin"},
     {"id": "engrais", "label": "Engrais terre de bruyère", "kind": "engrais", "start": "03-15", "end": "04-30", "src": "usage"},
   ] },
   { key: "ceanothe", name: "Céanothe", latin: ["Ceanothus"], tasks: [
@@ -691,7 +699,7 @@ export const CATALOG: CatalogEntry[] = [
     {"id": "recolte", "label": "Récolte des baies", "kind": "recolte", "start": "08-01", "end": "09-30", "src": "jardinermalin", "note": "À cuire : crues, elles sont toxiques.", "v": 2},
   ] },
   { key: "gardenia", name: "Gardénia", latin: ["Gardenia"], tasks: [
-    {"id": "engrais", "label": "Engrais terre de bruyère", "kind": "engrais", "start": "04-01", "end": "05-15", "src": "usage"},
+    {"id": "engrais", "label": "Engrais terre de bruyère", "kind": "engrais", "start": "06-01", "end": "06-30", "src": "gerbeaud", "note": "Engrais liquide, à renouveler tous les 15 jours pendant l’été."},
     {"id": "taille", "label": "Taille légère après floraison", "kind": "taille", "start": "10-01", "end": "10-31", "src": "jardinermalin"},
     {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
   ] },

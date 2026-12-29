@@ -9,6 +9,7 @@ Appli web installable sur téléphone : on y liste les plantes de son jardin, el
 
 ## Repères
 - `src/catalog.ts` : périodes et fréquences par plante, avec leur source. Celles marquées `usage` n'ont pas de source citée et sont à relire.
+- Quand un soin change au catalogue, augmentez `CATALOG_V` et donnez ce numéro (`v`) aux tâches nouvelles : « Mon jardin » propose alors la mise à jour des plantes déjà ajoutées (`src/refresh.ts`), sans toucher aux périodes modifiées à la main ni aux tâches supprimées.
 - `src/planner.ts` : répartition sur les disponibilités. Une tâche non cochée reste ouverte, donc se reporte d'elle-même ; ce qui ne tient nulle part ressort dans « À caser ».
 - Les fréquences (« Tous les 2 à 3 ans ») sont de simples textes : l'appli propose la tâche chaque année, avec un bouton « Pas cette année ».
 - Les données restent sur le téléphone (IndexedDB). Sauvegarde et restauration dans Mon jardin, Réglages.
