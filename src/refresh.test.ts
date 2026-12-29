@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { CATALOG, CATALOG_V } from './catalog'
+import { CATALOG, CATALOG_V, FACTS } from './catalog'
 import type { Plant } from './model'
 import { refresh } from './refresh'
 
@@ -28,4 +28,7 @@ test('soin arrivé au catalogue après la plante : ajouté une fois', () => {
 test('plante hors catalogue ou déjà à jour : rien', () => {
   expect(refresh(plant({ catalogKey: undefined }))).toBeNull()
   expect(refresh(plant({ catalogV: CATALOG_V }))).toBeNull()
+})
+test('infos « à savoir » rattachées à des plantes existantes', () => {
+  expect(Object.keys(FACTS).filter(k => !CATALOG.some(c => c.key === k))).toEqual([])
 })

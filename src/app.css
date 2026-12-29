@@ -54,3 +54,4 @@ details{border-top:1px solid var(--line);margin-top:8px}summary{min-height:48px;
 .cal p{min-height:46px;margin:10px 0}.slotform :focus-visible{outline-color:#fff}
 .facts{margin:0 0 12px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:.95rem}.facts dt{font-weight:600}.facts dd{margin:0}
 #catalog-news details{flex-basis:100%}#catalog-news ul{padding-left:18px;margin:8px 0}
+.facts .src{grid-column:1/-1;font-size:.85rem;opacity:.75}

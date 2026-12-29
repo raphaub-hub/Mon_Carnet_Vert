@@ -113,5 +113,5 @@ export function PotBox({ tasks, catalogKey, onChange }: { tasks: TaskDef[]; cata
 
 export function Facts({ catalogKey }: { catalogKey?: string }) {
   const f = catalogKey && FACTS[catalogKey]
-  return f ? <dl className="facts">{f.cold && <><dt>Froid</dt><dd>{f.cold}</dd></>}{f.toxic && <><dt>Toxicité</dt><dd>{f.toxic}</dd></>}</dl> : null
+  return f ? <dl className="facts">{f.cold && <><dt>Froid</dt><dd>{f.cold}</dd></>}{f.toxic && <><dt>Toxicité</dt><dd>{f.toxic}</dd></>}<dd className="src">Source : {f.src ?? 'Wikipédia'}</dd></dl> : null
 }
