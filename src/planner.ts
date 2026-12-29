@@ -1,4 +1,4 @@
-import { addDays, dayNum, type Check, type Plant, type Slot, type TaskDef } from './model'
+import { addDays, dayNum, slotEnd, type Check, type Plant, type Slot, type TaskDef } from './model'
 
 export interface Occurrence { id: string; plant: Plant; task: TaskDef; start: string; end: string }
 export interface Planned extends Occurrence {
@@ -7,10 +7,10 @@ export interface Planned extends Occurrence {
   /** jours d'écart avec la période */
   gap: number
   /** dernière disponibilité passée où la tâche aurait pu être faite et ne l'a pas été */
-  missedOn?: string
+  missedOn?: Slot
 }
-export interface SlotPlan { slot: Slot; items: Planned[]; used: number }
-export interface Plan { slots: SlotPlan[]; unplaced: (Occurrence & { reason: 'no-slot' | 'full'; late: boolean })[] }
+export interface SlotPlan { slot: Slot; items: Planned[] }
+export interface Plan { slots: SlotPlan[]; unplaced: (Occurrence & { late: boolean })[] }
 
 /** Au-delà de cet écart, mieux vaut signaler la tâche que la placer hors période. */
 export const MAX_GAP = 21
@@ -47,43 +47,33 @@ export function openOccurrences(plants: Plant[], checks: Check[], today: string,
 }
 
 /**
- * Répartit les tâches ouvertes sur les disponibilités à venir.
- * 1. Dans la bonne période, échéance la plus proche d'abord, au plus tôt : il reste ainsi une marge pour un report.
- * 2. Le reste va sur la disponibilité la plus proche de la période (MAX_GAP jours au plus).
- * 3. Ce qui ne tient nulle part est rendu dans `unplaced`, jamais ignoré.
+ * Répartit les tâches ouvertes sur les disponibilités (des plages de jours) à venir.
+ * 1. Sur la première plage qui touche la bonne période : il reste ainsi une marge pour un report.
+ * 2. Sinon sur la plage la plus proche de la période (MAX_GAP jours au plus).
+ * 3. Une tâche en retard va sur la toute première plage.
+ * 4. Ce qui n'a pas de plage est rendu dans `unplaced`, jamais ignoré.
  * Rien n'est mémorisé : une tâche non cochée est simplement encore ouverte au calcul suivant, donc reportée.
  */
 export function plan(plants: Plant[], allSlots: Slot[], checks: Check[], today: string): Plan {
   const live = allSlots.filter(s => !s.deletedAt).sort((a, b) => a.date.localeCompare(b.date))
-  const slots: SlotPlan[] = live.filter(s => s.date >= today).map(slot => ({ slot, items: [], used: 0 }))
-  const past = live.filter(s => s.date < today)
-  const last = slots.at(-1)?.slot.date ?? today
-  const occs = openOccurrences(plants, checks, today, addDays(last, MAX_GAP))
-
-  const put = (sp: SlotPlan, o: Occurrence) => {
-    const d = sp.slot.date
-    const late = o.end < today
-    const gap = d < o.start ? dayNum(o.start) - dayNum(d) : d > o.end ? dayNum(d) - dayNum(o.end) : 0
-    const missedOn = past.filter(s => s.date >= o.start && s.date >= o.plant.addedOn).at(-1)?.date
-    sp.items.push({ ...o, gap, missedOn, fit: late ? 'late' : gap === 0 ? 'ok' : d < o.start ? 'early' : 'after' })
-    sp.used += o.task.minutes
-  }
-  const fits = (sp: SlotPlan, o: Occurrence) => sp.used + o.task.minutes <= sp.slot.minutes
-
-  const rest: Occurrence[] = []
-  for (const o of occs) {
-    const late = o.end < today
-    const sp = slots.find(s => fits(s, o) && (late || (s.slot.date >= o.start && s.slot.date <= o.end)))
-    sp ? put(sp, o) : rest.push(o)
-  }
+  const slots: SlotPlan[] = live.filter(s => slotEnd(s) >= today).map(slot => ({ slot, items: [] }))
+  const past = live.filter(s => slotEnd(s) < today).sort((a, b) => slotEnd(a).localeCompare(slotEnd(b)))
+  const last = slots.reduce((m, s) => (slotEnd(s.slot) > m ? slotEnd(s.slot) : m), today)
   const unplaced: Plan['unplaced'] = []
-  for (const o of rest) {
-    const dist = (s: SlotPlan) =>
-      Math.max(dayNum(o.start) - dayNum(s.slot.date), dayNum(s.slot.date) - dayNum(o.end), 0)
-    const near = slots.filter(s => dist(s) <= MAX_GAP).sort((a, b) => dist(a) - dist(b))
-    const sp = near.find(s => fits(s, o))
-    if (sp) put(sp, o)
-    else unplaced.push({ ...o, late: o.end < today, reason: near.length || (o.end < today && slots.length) ? 'full' : 'no-slot' })
+
+  for (const o of openOccurrences(plants, checks, today, addDays(last, MAX_GAP))) {
+    const late = o.end < today
+    // Écart entre la plage (ce qu'il en reste à partir d'aujourd'hui) et la période : négatif avant, positif après.
+    const gap = ({ slot }: SlotPlan) => {
+      const from = slot.date > today ? slot.date : today
+      return slotEnd(slot) < o.start ? dayNum(slotEnd(slot)) - dayNum(o.start) : from > o.end ? dayNum(from) - dayNum(o.end) : 0
+    }
+    const near = slots.filter(s => Math.abs(gap(s)) <= MAX_GAP).sort((a, b) => Math.abs(gap(a)) - Math.abs(gap(b)))
+    const sp = late ? slots[0] : near[0]
+    if (!sp) { unplaced.push({ ...o, late }); continue }
+    const g = gap(sp)
+    const missedOn = past.filter(s => slotEnd(s) >= o.start && slotEnd(s) >= o.plant.addedOn).at(-1)
+    sp.items.push({ ...o, gap: Math.abs(g), missedOn, fit: late ? 'late' : g === 0 ? 'ok' : g < 0 ? 'early' : 'after' })
   }
   return { slots, unplaced }
 }

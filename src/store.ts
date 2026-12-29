@@ -52,8 +52,8 @@ export function parseBackup(text: string): Data {
   const date = /^\d{4}-\d\d-\d\d$/, md = /^\d\d-\d\d$/
   const ok = d?.app === 'mon-carnet-vert' && d.version === 1 && TABLES.every(t => Array.isArray(d[t]) && d[t].every((r: any) => typeof r?.id === 'string'))
     && d.plants.every((p: any) => typeof p.name === 'string' && date.test(p.addedOn) && Array.isArray(p.tasks)
-      && p.tasks.every((t: any) => typeof t.label === 'string' && md.test(t.start) && md.test(t.end) && t.minutes > 0))
-    && d.slots.every((s: any) => date.test(s.date) && s.minutes > 0)
+      && p.tasks.every((t: any) => typeof t.label === 'string' && md.test(t.start) && md.test(t.end)))
+    && d.slots.every((s: any) => date.test(s.date) && (s.end === undefined || (date.test(s.end) && s.end >= s.date)))
   if (!ok) throw new Error('format')
   return { plants: d.plants, slots: d.slots, checks: d.checks }
 }

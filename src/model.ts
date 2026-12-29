@@ -1,6 +1,6 @@
 /** Dates : chaînes locales AAAA-MM-JJ. Périodes : MM-JJ, `end` < `start` = à cheval sur deux années. */
 export type Kind = 'taille' | 'engrais' | 'protection' | 'plantation' | 'recolte' | 'rempotage' | 'soin'
-export interface TaskDef { id: string; label: string; kind: Kind; start: string; end: string; minutes: number; 
+export interface TaskDef { id: string; label: string; kind: Kind; start: string; end: string; 
   /** Fréquence quand la tâche ne revient pas chaque année : simple texte, l'appli ne calcule rien avec. */
   freq?: string
   note?: string; src?: string }
@@ -8,7 +8,9 @@ export interface TaskDef { id: string; label: string; kind: Kind; start: string;
 /** Identifiants uniques + updatedAt + deletedAt : de quoi fusionner deux appareils plus tard. */
 interface Synced { id: string; updatedAt: number; deletedAt?: number }
 export interface Plant extends Synced { name: string; variety: string; place: string; catalogKey?: string; addedOn: string; tasks: TaskDef[] }
-export interface Slot extends Synced { date: string; minutes: number }
+/** Disponibilité du jour `date` au jour `end` inclus. Sans `end` (premières versions) : un seul jour. */
+export interface Slot extends Synced { date: string; end?: string }
+export const slotEnd = (s: Slot) => s.end ?? s.date
 /** id = identifiant de l'occurrence : plante + tâche + année de début de période. */
 export interface Check extends Synced { status: 'done' | 'skipped'; on: string }
 
@@ -22,4 +24,7 @@ export const dayNum = (s: string) => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1
 export const addDays = (s: string, n: number) => new Date((dayNum(s) + n) * 864e5).toISOString().slice(0, 10)
 export const fmt = (s: string, o: Intl.DateTimeFormatOptions = { day: 'numeric', month: 'long' }) =>
   new Date(dayNum(s) * 864e5).toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o }).replace(/(^|\s)1 (?=[a-zéû])/, '$11er ')
-export const fmtMin = (m: number) => (m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`)
+const dayOf = (s: string) => (s.slice(8) === '01' ? '1er' : String(+s.slice(8)))
+/** « le 2 février », « du 2 au 6 février », « du 28 février au 3 mars » */
+export const fmtRange = (a: string, b: string) =>
+  a === b ? `le ${fmt(a)}` : `du ${a.slice(0, 7) === b.slice(0, 7) ? dayOf(a) : fmt(a)} au ${fmt(b)}`

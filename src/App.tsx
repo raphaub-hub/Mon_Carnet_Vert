@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
-import { addDays, dayNum, fmt, fmtMin, iso, KINDS, uid, type Kind, type Plant, type TaskDef } from './model'
+import { addDays, dayNum, fmt, fmtRange, iso, KINDS, slotEnd, uid, type Kind, type Plant, type Slot, type TaskDef } from './model'
 import { MAX_GAP, openOccurrences, plan, type Occurrence, type Planned } from './planner'
 import { exportJson, parseBackup, put, remove, replaceAll, useData, useStoreError } from './store'
 import { AddPlant, PotBox, TaskEditor } from './AddPlant'
@@ -31,7 +31,7 @@ export function App() {
   const today = useToday()
   const data = useData()
   const err = useStoreError()
-  const plants = data.plants.filter(p => !p.deletedAt)
+  const plants = data.plants.filter(p => !p.deletedAt).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
 
   useEffect(() => { if (undo) { const t = setTimeout(() => setUndo(null), 6000); return () => clearTimeout(t) } }, [undo])
   const close = (o: Occurrence, status: 'done' | 'skipped') => {
@@ -67,7 +67,7 @@ function Row({ o, close, children }: { o: Occurrence; close: Close; children?: R
     <button className="check" aria-label={`Marquer comme fait : ${o.task.label}, ${title(o.plant)}`} onClick={() => close(o, 'done')} />
     <button className="body" aria-expanded={open} onClick={() => setOpen(!open)}>
       <b>{title(o.plant)}</b>
-      <span><i className={'dot ' + o.task.kind} />{o.task.label}, {fmtMin(o.task.minutes)}{o.plant.place && `, ${o.plant.place}`}</span>
+      <span><i className={'dot ' + o.task.kind} />{o.task.label}{o.plant.place && `, ${o.plant.place}`}</span>
       {o.task.freq && <em className="freq">{o.task.freq}</em>}
       {children}
     </button>
@@ -138,31 +138,37 @@ function Year({ occs, today }: { occs: Occurrence[]; today: string }) {
   </div>
 }
 
-function why(o: Planned): string {
+function why(o: Planned, s: Slot): string {
   if (o.fit === 'late') return `Période dépassée depuis le ${fmt(o.end)}`
   if (o.fit === 'early') return `${o.gap} j avant la période idéale`
   if (o.fit === 'after') return `${o.gap} j après la période idéale`
+  if (o.start > s.date) return `Bonne période à partir du ${fmt(o.start)}`
   return `Bonne période jusqu’au ${fmt(o.end)}`
 }
 
 function Constrained({ plants, today, close, reopen, toGarden }: { plants: Plant[]; today: string; close: Close; reopen: (id: string) => void; toGarden: () => void }) {
   const { slots, checks } = useData()
   const [date, setDate] = useState('')
-  const [min, setMin] = useState(120)
+  const [end, setEnd] = useState('')
+  const [editing, setEditing] = useState<Slot | null>(null)
   const p = useMemo(() => plan(plants, slots, checks, today), [plants, slots, checks, today])
   const year = useMemo(() => openOccurrences(plants, checks, today, addDays(today, 365)), [plants, checks, today])
+  const reset = () => { setDate(''); setEnd(''); setEditing(null) }
   const add = (e: FormEvent) => {
     e.preventDefault()
-    if (!date || date < today) return
-    const same = slots.find(s => !s.deletedAt && s.date === date)
-    put('slots', { id: same?.id ?? uid(), date, minutes: min, updatedAt: 0 })
-    setDate('')
+    if (!date || end < date || end < today) return
+    // Deux plages qui se chevauchent n'en font plus qu'une.
+    const over = slots.filter(s => !s.deletedAt && s.id !== editing?.id && slotEnd(s) >= today && s.date <= end && slotEnd(s) >= date)
+    over.forEach(s => remove('slots', s))
+    const all = [date, end, ...over.flatMap(s => [s.date, slotEnd(s)])].sort()
+    put('slots', { id: editing?.id ?? uid(), date: all[0], end: all.at(-1)!, updatedAt: 0 })
+    reset()
   }
   const next = (pl: Plant): [string, string] => {
     if (!pl.tasks.length) return ['Aucune tâche définie', 'warn']
     if (p.unplaced.some(o => o.plant.id === pl.id)) return ['À caser, voir plus haut', 'warn']
     const s = p.slots.find(s => s.items.some(i => i.plant.id === pl.id))
-    if (s) return [`Prévu le ${fmt(s.slot.date)}`, 'good']
+    if (s) return [`Prévu ${fmtRange(s.slot.date, slotEnd(s.slot))}`, 'good']
     const o = year.filter(o => o.plant.id === pl.id).sort((a, b) => a.start.localeCompare(b.start))[0]
     return [o ? `Rien avant le ${fmt(o.start)}` : 'Tout est fait pour l’année', '']
   }
@@ -175,26 +181,25 @@ function Constrained({ plants, today, close, reopen, toGarden }: { plants: Plant
     <header><h1>Mes dispos</h1></header>
     {!plants.length ? <Empty toGarden={toGarden} /> : <>
       <form className="slotform" onSubmit={add}>
-        <label>Je suis disponible le<input id="slot-date" type="date" required min={today} value={date} onChange={e => setDate(e.target.value)} /></label>
-        <label>pendant<select id="slot-min" value={min} onChange={e => setMin(+e.target.value)}>{[30, 60, 90, 120, 180, 240, 360, 480].map(m => <option key={m} value={m}>{fmtMin(m)}</option>)}</select></label>
-        <button className="main">Ajouter</button>
+        <label>Disponible du<input id="slot-date" type="date" required min={editing ? undefined : today} value={date} onChange={e => { setDate(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value) }} /></label>
+        <label>au<input id="slot-end" type="date" required min={date || today} value={end} onChange={e => setEnd(e.target.value)} /></label>
+        <button className="main">{editing ? 'Enregistrer' : 'Ajouter'}</button>
+        {editing && <button type="button" className="link" onClick={reset}>Annuler</button>}
       </form>
-      {p.slots.map(({ slot, items, used }) => <section className="slot" key={slot.id}>
-        <div className="slothead"><h2>{fmt(slot.date, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
-          <button className="link" aria-label={`Supprimer la disponibilité du ${fmt(slot.date)}`} onClick={() => remove('slots', slot)}>Supprimer</button>
-          <p>{fmtMin(used)} prévues sur {fmtMin(slot.minutes)}</p>
-          <div className="gauge"><i style={{ width: (used / slot.minutes) * 100 + '%' }} /></div></div>
+      {p.slots.map(({ slot, items }) => <section className="slot" key={slot.id}>
+        <div className="slothead"><h2>{fmtRange(slot.date, slotEnd(slot))}</h2>
+          <button className="link" aria-label={`Modifier la disponibilité ${fmtRange(slot.date, slotEnd(slot))}`} onClick={() => { setEditing(slot); setDate(slot.date); setEnd(slotEnd(slot)); scrollTo(0, 0) }}>Modifier</button>
+          <button className="link" aria-label={`Supprimer la disponibilité ${fmtRange(slot.date, slotEnd(slot))}`} onClick={() => { remove('slots', slot); if (editing?.id === slot.id) reset() }}>Supprimer</button></div>
         {items.length ? <ul>{items.map(o => <Row key={o.id} o={o} close={close}>
-          <em className={o.fit === 'ok' ? '' : 'warn'}>{why(o)}</em>
-          {o.missedOn && <em className="carry">Reporté, pas coché le {fmt(o.missedOn)}</em>}
-        </Row>)}</ul> : <p className="mute">Rien à faire à cette date.</p>}
+          <em className={o.fit === 'ok' ? '' : 'warn'}>{why(o, slot)}</em>
+          {o.missedOn && <em className="carry">Reporté, pas coché {fmtRange(o.missedOn.date, slotEnd(o.missedOn))}</em>}
+        </Row>)}</ul> : <p className="mute">Rien à faire à ces dates.</p>}
       </section>)}
-      {!p.slots.length && <p className="mute">Ajoutez une date ci-dessus : les tâches s’y placeront toutes seules.</p>}
+      {!p.slots.length && <p className="mute">Ajoutez vos jours libres ci-dessus : les tâches s’y placeront toutes seules.</p>}
       {p.unplaced.length > 0 && <section><h2 className="warn">À caser</h2>
-        <p className="mute">Ces tâches ne tiennent sur aucune de vos dates. Ajoutez une disponibilité ou allongez-en une.</p>
+        <p className="mute">Aucune de vos disponibilités n’est à moins de {MAX_GAP} jours de leur période. Ajoutez-en une.</p>
         <ul>{p.unplaced.map(o => <Row key={o.id} o={o} close={close}>
           <em className="warn">{o.late ? `Période dépassée depuis le ${fmt(o.end)}` : `Idéal ${period(o)}`}</em>
-          <em>{o.reason === 'full' ? 'Pas assez de temps sur les dates proches' : `Aucune date à moins de ${MAX_GAP} jours`}</em>
         </Row>)}</ul></section>}
       <section><h2>Le point sur chaque plante</h2>
         <ul className="plain">{plants.map(pl => { const [t, c] = next(pl); return <li key={pl.id}><b>{title(pl)}</b><span className={c}>{t}</span></li> })}</ul></section>
