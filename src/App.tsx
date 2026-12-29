@@ -4,6 +4,8 @@ import { MAX_GAP, openOccurrences, plan, type Occurrence, type Planned } from '.
 import { exportJson, parseBackup, put, remove, replaceAll, useData, useStoreError } from './store'
 import { AddPlant, PotBox, TaskEditor } from './AddPlant'
 import { getKey, setKey } from './plantnet'
+import { searchCatalog } from './search'
+import { BUILD, checkUpdate } from './update'
 
 export const DEMO = import.meta.env.MODE === 'demo'
 type Tab = 'entretien' | 'dispos' | 'jardin'
@@ -180,7 +182,7 @@ function Constrained({ plants, today, close, reopen, toGarden }: { plants: Plant
   return <>
     <header><h1>Mes dispos</h1></header>
     {!plants.length ? <Empty toGarden={toGarden} /> : <>
-      <form className="slotform" onSubmit={add}>
+      <form className="slotform" onSubmit={add} data-busy={date ? '' : undefined}>
         <label>Disponible du<input id="slot-date" type="date" required min={editing ? undefined : today} value={date} onChange={e => { setDate(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value) }} /></label>
         <label>au<input id="slot-end" type="date" required min={date || today} value={end} onChange={e => setEnd(e.target.value)} /></label>
         <button className="main">{editing ? 'Enregistrer' : 'Ajouter'}</button>
@@ -215,17 +217,17 @@ function Garden({ plants, today }: { plants: Plant[]; today: string }) {
   const [adding, setAdding] = useState(false)
   const [open, setOpen] = useState<string | null>(null)
   const [settings, setSettings] = useState(false)
-  if (adding) return <AddPlant today={today} close={() => setAdding(false)} />
+  if (adding) return <div data-busy=""><AddPlant today={today} plants={plants} close={() => setAdding(false)} /></div>
   if (settings) return <Settings close={() => setSettings(false)} />
   const cur = plants.find(p => p.id === open)
-  if (cur) return <PlantPage plant={cur} close={() => setOpen(null)} />
+  if (cur) return <div data-busy=""><PlantPage plant={cur} close={() => setOpen(null)} /></div>
   const l = plants.filter(p => `${title(p)} ${p.place}`.toLowerCase().includes(q.toLowerCase())).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
   return <>
     <header><h1>Mon jardin</h1><button className="link" onClick={() => setSettings(true)}>Réglages</button></header>
     <button className="main wide" onClick={() => setAdding(true)}>Ajouter une plante</button>
     {plants.length > 5 && <input id="garden-search" type="search" placeholder="Chercher dans mon jardin" aria-label="Chercher dans mon jardin" value={q} onChange={e => setQ(e.target.value)} />}
     <ul className="cards">{l.map(p => <li key={p.id}><button onClick={() => { setOpen(p.id); scrollTo(0, 0) }}>
-      <b>{title(p)}</b><span className={p.tasks.length ? '' : 'warn'}>{[p.place, p.tasks.length ? `${p.tasks.length} tâche${p.tasks.length > 1 ? 's' : ''} par an` : 'aucune tâche définie'].filter(Boolean).join(', ')}</span>
+      <b>{title(p)}</b><span className={p.tasks.length ? '' : 'warn'}>{[p.place, p.tasks.length ? `${p.tasks.length} tâche${p.tasks.length > 1 ? 's' : ''} par an` : !p.catalogKey && searchCatalog(p.name).length ? 'entretien disponible au catalogue' : 'aucune tâche définie'].filter(Boolean).join(', ')}</span>
     </button></li>)}</ul>
     {!plants.length && <p className="mute">Votre jardin est vide pour l’instant.</p>}
   </>
@@ -235,6 +237,8 @@ function PlantPage({ plant, close }: { plant: Plant; close: () => void }) {
   const [sure, setSure] = useState(false)
   const set = (c: Partial<Plant>) => put('plants', { ...plant, ...c })
   const setTasks = (tasks: TaskDef[]) => set({ tasks })
+  // Plante saisie à la main, connue du catalogue depuis : on propose son entretien sans toucher au reste.
+  const offers = plant.catalogKey ? [] : searchCatalog(plant.name).slice(0, 3)
   return <>
     <header><button className="link" onClick={close}>Retour</button></header>
     <h1>{title(plant)}</h1>
@@ -244,6 +248,8 @@ function PlantPage({ plant, close }: { plant: Plant; close: () => void }) {
       <label>Emplacement<input id="p-place" defaultValue={plant.place} onBlur={e => set({ place: e.target.value.trim() })} /></label>
     </div>
     <h2>Entretien</h2>
+    {offers.length > 0 && <div className="confirm"><p>Le catalogue connaît cette plante. Ajouter son entretien ? Ce que vous avez saisi est conservé.</p>
+      {offers.map(({ entry, name }) => <button key={entry.key} className="main" onClick={() => set({ catalogKey: entry.key, tasks: [...plant.tasks, ...entry.tasks.filter(t => !plant.tasks.some(x => x.id === t.id))] })}>{name}</button>)}</div>}
     <PotBox tasks={plant.tasks} catalogKey={plant.catalogKey} onChange={setTasks} />
     <TaskEditor tasks={plant.tasks} onChange={setTasks} />
     {sure ? <div className="confirm"><p>Retirer cette plante et ses tâches ?</p><button className="danger" onClick={() => { remove('plants', plant); close() }}>Retirer</button><button className="link" onClick={() => setSure(false)}>Garder</button></div>
@@ -281,6 +287,9 @@ function Settings({ close }: { close: () => void }) {
     {pending && <div className="confirm"><p>Remplacer le jardin actuel par cette copie ({pending.plants.filter(p => !p.deletedAt).length} plantes) ?</p>
       <button className="danger" onClick={() => { replaceAll(pending); setPending(null); setMsg('Copie restaurée.') }}>Remplacer</button><button className="link" onClick={() => setPending(null)}>Annuler</button></div>}
     {msg && <p role="status">{msg}</p>}
+    <h2>Version</h2>
+    <p>{BUILD}</p>
+    {!DEMO && <button className="second" onClick={async () => { setMsg('Recherche en cours…'); setMsg(await checkUpdate() ? 'Recherche faite. S’il y a une nouvelle version, l’appli se recharge dans quelques secondes.' : 'Recherche impossible. Vérifiez le réseau.') }}>Chercher une mise à jour</button>}
   </>
 }
 export const KIND_LIST = Object.entries(KINDS) as [Kind, string][]
