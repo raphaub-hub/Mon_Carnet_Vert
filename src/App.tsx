@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { addDays, dayNum, fmt, fmtRange, iso, KINDS, slotEnd, uid, type Kind, type Plant, type Slot, type TaskDef } from './model'
 import { MAX_GAP, openOccurrences, plan, type Occurrence, type Planned } from './planner'
 import { exportJson, parseBackup, put, remove, replaceAll, useData, useStoreError } from './store'
 import { AddPlant, PotBox, TaskEditor } from './AddPlant'
+import { RangeCalendar } from './RangeCalendar'
 import { getKey, setKey } from './plantnet'
 import { searchCatalog } from './search'
 import { BUILD, checkUpdate } from './update'
@@ -150,17 +151,17 @@ function why(o: Planned, s: Slot): string {
 
 function Constrained({ plants, today, close, reopen, toGarden }: { plants: Plant[]; today: string; close: Close; reopen: (id: string) => void; toGarden: () => void }) {
   const { slots, checks } = useData()
-  const [date, setDate] = useState('')
-  const [end, setEnd] = useState('')
+  const live = slots.filter(s => !s.deletedAt && slotEnd(s) >= today)
+  const [open, setOpen] = useState(!live.length)
+  const [busy, setBusy] = useState(false)
   const [editing, setEditing] = useState<Slot | null>(null)
   const p = useMemo(() => plan(plants, slots, checks, today), [plants, slots, checks, today])
   const year = useMemo(() => openOccurrences(plants, checks, today, addDays(today, 365)), [plants, checks, today])
-  const reset = () => { setDate(''); setEnd(''); setEditing(null) }
-  const add = (e: FormEvent) => {
-    e.preventDefault()
-    if (!date || end < date || end < today) return
+  const show = (slot: Slot | null) => { setEditing(slot); setBusy(!!slot); setOpen(true); scrollTo(0, 0) }
+  const reset = () => { setEditing(null); setBusy(false); setOpen(false) }
+  const add = (date: string, end: string) => {
     // Deux plages qui se chevauchent n'en font plus qu'une.
-    const over = slots.filter(s => !s.deletedAt && s.id !== editing?.id && slotEnd(s) >= today && s.date <= end && slotEnd(s) >= date)
+    const over = live.filter(s => s.id !== editing?.id && s.date <= end && slotEnd(s) >= date)
     over.forEach(s => remove('slots', s))
     const all = [date, end, ...over.flatMap(s => [s.date, slotEnd(s)])].sort()
     put('slots', { id: editing?.id ?? uid(), date: all[0], end: all.at(-1)!, updatedAt: 0 })
@@ -182,15 +183,14 @@ function Constrained({ plants, today, close, reopen, toGarden }: { plants: Plant
   return <>
     <header><h1>Mes dispos</h1></header>
     {!plants.length ? <Empty toGarden={toGarden} /> : <>
-      <form className="slotform" onSubmit={add} data-busy={date ? '' : undefined}>
-        <label>Disponible du<input id="slot-date" type="date" required min={editing ? undefined : today} value={date} onChange={e => { setDate(e.target.value); if (!end || end < e.target.value) setEnd(e.target.value) }} /></label>
-        <label>au<input id="slot-end" type="date" required min={date || today} value={end} onChange={e => setEnd(e.target.value)} /></label>
-        <button className="main">{editing ? 'Enregistrer' : 'Ajouter'}</button>
-        {editing && <button type="button" className="link" onClick={reset}>Annuler</button>}
-      </form>
+      <div className="slotform" data-busy={busy ? '' : undefined}>
+        {open ? <RangeCalendar key={editing?.id ?? 'new'} today={today} initial={editing ?? undefined} taken={live.filter(s => s.id !== editing?.id)}
+          submit={add} onCancel={live.length ? reset : undefined} onSelect={setBusy} />
+          : <button className="main" onClick={() => show(null)}>Ajouter une disponibilité</button>}
+      </div>
       {p.slots.map(({ slot, items }) => <section className="slot" key={slot.id}>
         <div className="slothead"><h2>{fmtRange(slot.date, slotEnd(slot))}</h2>
-          <button className="link" aria-label={`Modifier la disponibilité ${fmtRange(slot.date, slotEnd(slot))}`} onClick={() => { setEditing(slot); setDate(slot.date); setEnd(slotEnd(slot)); scrollTo(0, 0) }}>Modifier</button>
+          <button className="link" aria-label={`Modifier la disponibilité ${fmtRange(slot.date, slotEnd(slot))}`} onClick={() => show(slot)}>Modifier</button>
           <button className="link" aria-label={`Supprimer la disponibilité ${fmtRange(slot.date, slotEnd(slot))}`} onClick={() => { remove('slots', slot); if (editing?.id === slot.id) reset() }}>Supprimer</button></div>
         {items.length ? <ul>{items.map(o => <Row key={o.id} o={o} close={close}>
           <em className={o.fit === 'ok' ? '' : 'warn'}>{why(o, slot)}</em>
