@@ -5,6 +5,8 @@ Appli web installable sur téléphone : on y liste les plantes de son jardin, el
 - `npm ci`, puis `npm run dev`, `npm test`, `npm run build` (sortie : `dist/`, à servir en HTTPS)
 - `npm run build:demo` : page d'essai en un seul fichier, avec un jardin d'exemple et sans Pl@ntNet
 
+**Adresse : https://raphaub-hub.github.io/Mon_Carnet_Vert/** (sur le téléphone, menu du navigateur puis « Installer l'application »)
+
 ## Repères
 - `src/catalog.ts` : périodes et fréquences par plante, avec leur source. Celles marquées `usage` n'ont pas de source citée et sont à relire.
 - `src/planner.ts` : répartition sur les disponibilités. Une tâche non cochée reste ouverte, donc se reporte d'elle-même ; ce qui ne tient nulle part ressort dans « À caser ».
@@ -12,7 +14,7 @@ Appli web installable sur téléphone : on y liste les plantes de son jardin, el
 - Les données restent sur le téléphone (IndexedDB). Sauvegarde et restauration dans Mon jardin, Réglages.
 
 ## Recherche par photo
-Chaque utilisateur met sa propre clé Pl@ntNet dans les réglages. Dans le compte Pl@ntNet, cocher « expose my API key » et déclarer l'adresse exacte de l'appli.
+Chaque utilisateur met sa propre clé Pl@ntNet dans les réglages. Dans le compte Pl@ntNet, cocher « expose my API key » et déclarer l'origine `https://raphaub-hub.github.io` (sans le nom du dépôt).
 
 ## Mise en ligne
 `.github/workflows/pages.yml` publie sur GitHub Pages à chaque envoi sur `main` (source « GitHub Actions » à choisir dans les réglages Pages du dépôt).
