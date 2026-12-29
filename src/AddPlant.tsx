@@ -1,0 +1,108 @@
+import { useState } from 'react'
+import { DEMO, KIND_LIST } from './App'
+import { ALWAYS_POTTED, CATALOG, matchCatalog, repotTask, SOURCES, type CatalogEntry } from './catalog'
+import { fmt, fmtMin, uid, type Kind, type TaskDef } from './model'
+import { getKey, identify, IdentifyError, type Candidate } from './plantnet'
+import { put } from './store'
+
+const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+const md = (s: string) => fmt('2024-' + s)
+
+export function AddPlant({ today, close }: { today: string; close: () => void }) {
+  const [q, setQ] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState('')
+  const [cands, setCands] = useState<Candidate[] | null>(null)
+  const [draft, setDraft] = useState<{ name: string; entry?: CatalogEntry; tasks: TaskDef[] } | null>(null)
+  const [variety, setVariety] = useState('')
+  const [place, setPlace] = useState('')
+  const choose = (name: string, entry?: CatalogEntry) => { setDraft({ name, entry, tasks: [...(entry?.tasks ?? []), ...(entry && ALWAYS_POTTED.includes(entry.key) ? [repotTask(entry.key)] : [])] }); scrollTo(0, 0) }
+
+  if (draft) {
+    const same = draft.entry && CATALOG.filter(c => c.key !== draft.entry!.key && c.latin.some(l => l.split(' ')[0] === draft.entry!.latin[0].split(' ')[0]))
+    return <>
+      <header><button className="link" onClick={() => setDraft(null)}>Retour</button></header>
+      <h1>{draft.name}</h1>
+      <div className="fields">
+        <label>Variété, si vous la connaissez<input id="a-var" value={variety} onChange={e => setVariety(e.target.value)} /></label>
+        <label>Emplacement<input id="a-place" value={place} placeholder="Façade, potager…" onChange={e => setPlace(e.target.value)} /></label>
+      </div>
+      <h2>Entretien proposé</h2>
+      {!!same?.length && <p className="mute">Pas la bonne ? {same.map(c => <button key={c.key} className="link" onClick={() => choose(c.name, c)}>{c.name}</button>)}</p>}
+      {!draft.entry && <p className="warn">Cette plante n’est pas dans le catalogue. Ajoutez au moins une tâche pour qu’elle apparaisse dans vos calendriers.</p>}
+      <PotBox tasks={draft.tasks} catalogKey={draft.entry?.key} onChange={tasks => setDraft({ ...draft, tasks })} />
+      <TaskEditor tasks={draft.tasks} onChange={tasks => setDraft({ ...draft, tasks })} />
+      <button className="main wide" onClick={() => {
+        put('plants', { id: uid(), updatedAt: 0, name: draft.name, variety: variety.trim(), place: place.trim(), catalogKey: draft.entry?.key, addedOn: today, tasks: draft.tasks })
+        close()
+      }}>Ajouter à mon jardin</button>
+    </>
+  }
+  const n = norm(q.trim())
+  const found = CATALOG.filter(c => norm(c.name + ' ' + c.latin.join(' ')).includes(n)).sort((a, b) => a.name.localeCompare(b.name, 'fr'))
+  const onPhoto = async (f?: File) => {
+    if (!f) return
+    setErr(''); setCands(null); setBusy(true)
+    try { setCands(await identify(f)) } catch (e) { setErr(e instanceof IdentifyError ? e.message : 'La recherche a échoué. Réessayez.') }
+    setBusy(false)
+  }
+  return <>
+    <header><button className="link" onClick={close}>Retour</button></header>
+    <h1>Ajouter une plante</h1>
+    {DEMO ? <p className="note">La recherche par photo fonctionnera dans l’appli installée. Cette page d’essai ne peut pas joindre Pl@ntNet.</p>
+      : !getKey() ? <p className="note">Pour chercher avec une photo, ajoutez votre clé Pl@ntNet gratuite dans les réglages.</p>
+      : <label className="second photo">{busy ? 'Recherche en cours…' : 'Chercher avec une photo'}<input id="photo" type="file" accept="image/*" disabled={busy} onChange={e => { onPhoto(e.target.files?.[0]); e.target.value = '' }} /></label>}
+    {err && <p className="warn" role="alert">{err}</p>}
+    {cands && <section><h2>Est-ce l’une de ces plantes ?</h2><ul className="cards">{cands.map(c => {
+      const entry = matchCatalog(c.latin)
+      return <li key={c.latin}><button onClick={() => choose(entry?.name ?? (c.common || c.latin), entry)}>
+        <b>{c.common || c.latin}</b><span>{c.latin}, sûr à {Math.round(c.score * 100)} %{!entry && ', hors catalogue'}</span></button></li>
+    })}</ul></section>}
+    <input id="plant-search" type="search" placeholder="Nom de la plante" aria-label="Nom de la plante" value={q} onChange={e => setQ(e.target.value)} />
+    <ul className="cards">
+      {found.map(c => <li key={c.key}><button onClick={() => choose(c.name, c)}><b>{c.name}</b><span>{c.latin[0]}</span></button></li>)}
+      {q.trim() && <li><button onClick={() => choose(q.trim())}><b>Ajouter « {q.trim()} »</b><span>avec un entretien à remplir vous-même</span></button></li>}
+    </ul>
+  </>
+}
+
+const BLANK: TaskDef = { id: '', label: '', kind: 'soin', start: '03-01', end: '03-31', minutes: 20 }
+export function TaskEditor({ tasks, onChange }: { tasks: TaskDef[]; onChange: (t: TaskDef[]) => void }) {
+  const [edit, setEdit] = useState<TaskDef | null>(null)
+  const save = () => {
+    if (!edit?.label.trim()) return
+    const t = { ...edit, id: edit.id || uid(), label: edit.label.trim() }
+    onChange(edit.id ? tasks.map(x => (x.id === t.id ? t : x)) : [...tasks, t])
+    setEdit(null)
+  }
+  const form = edit && <div className="edit">
+    <label>Tâche<input id="t-label" value={edit.label} onChange={e => setEdit({ ...edit, label: e.target.value })} /></label>
+    <label>Type<select id="t-kind" value={edit.kind} onChange={e => setEdit({ ...edit, kind: e.target.value as Kind })}>{KIND_LIST.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select></label>
+    <Day id="t-start" label="Du" value={edit.start} onChange={start => setEdit({ ...edit, start, src: undefined })} />
+    <Day id="t-end" label="Au" value={edit.end} onChange={end => setEdit({ ...edit, end, src: undefined })} />
+    <label>Durée (min)<input id="t-min" type="number" min={5} max={480} value={edit.minutes || ''} onChange={e => setEdit({ ...edit, minutes: Math.min(480, +e.target.value) })} /></label>
+    <label>Fréquence, si ce n’est pas chaque année<input id="t-freq" value={edit.freq ?? ''} placeholder="Tous les 3 ans" onChange={e => setEdit({ ...edit, freq: e.target.value || undefined })} /></label>
+    <div className="btns"><button className="main" disabled={!edit.label.trim() || !(edit.minutes > 0)} onClick={save}>Valider</button>
+      <button className="link" onClick={() => setEdit(null)}>Annuler</button>
+      {edit.id && <button className="link danger-link" onClick={() => { onChange(tasks.filter(t => t.id !== edit.id)); setEdit(null) }}>Supprimer la tâche</button>}</div>
+  </div>
+  return <><ul className="tasks">{tasks.map(t => <li key={t.id}>{edit?.id === t.id ? form : <button onClick={() => setEdit(t)}>
+    <b><i className={'dot ' + t.kind} />{t.label}</b><span>du {md(t.start)} au {md(t.end)}, {fmtMin(t.minutes)}</span>
+    {t.freq && <span className="freq">{t.freq}</span>}
+    <small>{t.src ? 'Source : ' + SOURCES[t.src]?.name : 'Période personnalisée'}</small></button>}</li>)}</ul>
+    {edit && !edit.id ? form : <button className="link" onClick={() => setEdit(BLANK)}>Ajouter une tâche</button>}</>
+}
+function Day({ id, label, value, onChange }: { id: string; label: string; value: string; onChange: (v: string) => void }) {
+  const [m, d] = [value.slice(0, 2), value.slice(3)]
+  const max = new Date(2024, +m, 0).getDate()
+  const p = (n: number) => String(n).padStart(2, '0')
+  return <label>{label}<span className="day"><select id={id + '-d'} aria-label={label + ', jour'} value={d} onChange={e => onChange(`${m}-${e.target.value}`)}>
+    {Array.from({ length: max }, (_, i) => <option key={i} value={p(i + 1)}>{i + 1}</option>)}</select>
+    <select id={id + '-m'} aria-label={label + ', mois'} value={m} onChange={e => onChange(`${e.target.value}-${p(Math.min(+d, new Date(2024, +e.target.value, 0).getDate()))}`)}>
+      {Array.from({ length: 12 }, (_, i) => <option key={i} value={p(i + 1)}>{fmt(`2024-${p(i + 1)}-01`, { month: 'long' })}</option>)}</select></span></label>
+}
+
+export function PotBox({ tasks, catalogKey, onChange }: { tasks: TaskDef[]; catalogKey?: string; onChange: (t: TaskDef[]) => void }) {
+  const on = tasks.some(t => t.id === 'rempoter')
+  return <label className="pot"><input id="in-pot" type="checkbox" checked={on} onChange={() => onChange(on ? tasks.filter(t => t.id !== 'rempoter') : [...tasks, repotTask(catalogKey)])} />Cultivée en pot (ajoute le rempotage)</label>
+}
