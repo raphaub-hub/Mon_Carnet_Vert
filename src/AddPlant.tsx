@@ -3,9 +3,9 @@ import { DEMO, KIND_LIST } from './App'
 import { ALWAYS_POTTED, CATALOG, matchCatalog, repotTask, SOURCES, type CatalogEntry } from './catalog'
 import { fmt, KINDS, uid, type Kind, type TaskDef } from './model'
 import { getKey, identify, IdentifyError, type Candidate } from './plantnet'
+import { searchCatalog } from './search'
 import { put } from './store'
 
-const norm = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 const md = (s: string) => fmt('2024-' + s)
 
 export function AddPlant({ today, close }: { today: string; close: () => void }) {
@@ -42,8 +42,8 @@ export function AddPlant({ today, close }: { today: string; close: () => void })
         <TaskEditor tasks={draft.tasks} onChange={tasks => setDraft({ ...draft, tasks })} /></details>
     </>
   }
-  const n = norm(q.trim())
-  const found = n || all ? CATALOG.filter(c => norm(c.name + ' ' + c.latin.join(' ')).includes(n)).sort((a, b) => a.name.localeCompare(b.name, 'fr')) : []
+  const n = q.trim()
+  const found = n ? searchCatalog(n) : all ? [...CATALOG].sort((a, b) => a.name.localeCompare(b.name, 'fr')).map(entry => ({ entry, name: entry.name })) : []
   const onPhoto = async (f?: File) => {
     if (!f) return
     setErr(''); setCands(null); setBusy(true)
@@ -63,8 +63,8 @@ export function AddPlant({ today, close }: { today: string; close: () => void })
       return <li key={c.latin}><button onClick={() => choose(entry?.name ?? (c.common || c.latin), entry, true)}>
         <b>{c.common || c.latin}</b><span>{c.latin}, {Math.round(c.score * 100)} %{!entry && ', hors catalogue'}</span></button></li>
     })}</ul></> : <ul className="cards">
-      {found.map(c => <li key={c.key}><button onClick={() => choose(c.name, c)}><b>{c.name}</b></button></li>)}
-      {n && <li><button onClick={() => choose(q.trim())}><b>Ajouter « {q.trim()} »</b><span>hors catalogue</span></button></li>}
+      {found.map(({ entry, name }) => <li key={entry.key}><button onClick={() => choose(name, entry)}><b>{name}</b></button></li>)}
+      {n && <li key="libre"><button onClick={() => choose(q.trim())}><b>Ajouter « {q.trim()} »</b><span>hors catalogue</span></button></li>}
     </ul>}
     {!n && !cands && !all && <button className="link" onClick={() => setAll(true)}>Parcourir le catalogue</button>}
   </>

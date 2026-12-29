@@ -24,9 +24,11 @@ const REPOT_FOR: Record<string, Partial<TaskDef>> = {
   bananier: { freq: 'Environ tous les 2 ans' },
   'palmier-nain': { freq: 'Tous les 4 à 5 ans' },
   grenadier: { freq: 'Tous les 4 à 5 ans' },
+  dipladenia: { freq: 'Tous les 1 à 2 ans' },
+  plumbago: { start: '09-15', end: '11-15' },
 }
 export const repotTask = (key?: string): TaskDef => ({ ...REPOT, ...(key && REPOT_FOR[key]) })
-export const ALWAYS_POTTED = ['citronnier', 'pelargonium']
+export const ALWAYS_POTTED = ['citronnier', 'mandarinier', 'pelargonium']
 
 /** Rapproche un nom scientifique du catalogue : le nom d'espèce l'emporte sur le genre seul. */
 export function matchCatalog(scientific: string): CatalogEntry | undefined {
@@ -184,7 +186,7 @@ export const CATALOG: CatalogEntry[] = [
   { key: "pampa", name: "Herbe de la pampa", latin: ["Cortaderia"], tasks: [
     {"id": "rabattre-la-touffe", "label": "Rabattre la touffe", "kind": "taille", "start": "02-20", "end": "03-15", "src": "gamma", "note": "Feuilles coupantes : gants et manches longues."},
   ] },
-  { key: "vivaces", name: "Vivaces caduques", latin: ["Geranium", "Echinacea", "Phlox", "Salvia nemorosa", "Aster", "Symphyotrichum", "Hylotelephium", "Nepeta"], tasks: [
+  { key: "vivaces", name: "Vivaces caduques", latin: ["Geranium", "Echinacea", "Phlox", "Salvia nemorosa", "Aster", "Symphyotrichum", "Nepeta"], tasks: [
     {"id": "rabattre-les-tiges-seches", "label": "Rabattre les tiges sèches", "kind": "taille", "start": "03-01", "end": "03-31", "src": "gamma"},
     {"id": "diviser", "label": "Diviser les touffes", "kind": "plantation", "start": "03-01", "end": "04-15", "src": "jardinermalin", "note": "Surtout si elles fleurissent moins ou se dégarnissent au centre.", "freq": "Tous les 3 à 5 ans"},
   ] },
@@ -307,13 +309,13 @@ export const CATALOG: CatalogEntry[] = [
   { key: "menthe", name: "Menthe ou ciboulette", latin: ["Mentha", "Allium schoenoprasum"], tasks: [
     {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "03-01", "end": "04-30", "src": "jardinermalin", "freq": "Pas chaque année, quand la touffe devient dense"},
   ] },
-  { key: "citronnier", name: "Citronnier ou autre agrume en pot", latin: ["Citrus"], tasks: [
+  { key: "citronnier", name: "Citronnier ou autre agrume en pot", latin: ["Citrus limon", "Citrus"], tasks: [
     {"id": "taille", "label": "Raccourcir les pousses", "kind": "taille", "start": "04-15", "end": "05-31", "src": "jardinermalin", "note": "Après les risques de gel, environ de moitié, au-dessus d’une feuille."},
     {"id": "sortir", "label": "Sortir le pot", "kind": "plantation", "start": "05-15", "end": "05-31", "src": "jardinermalin"},
     {"id": "engrais", "label": "Reprendre l’engrais agrumes", "kind": "engrais", "start": "03-01", "end": "03-31", "src": "jardinermalin", "freq": "Puis environ tous les 15 jours jusqu’en septembre"},
     {"id": "rentrer", "label": "Rentrer au frais et à la lumière", "kind": "protection", "start": "10-01", "end": "10-31", "src": "jardinermalin", "note": "Entre 3 et 10 °C."},
   ] },
-  { key: "arum", name: "Arum (calla)", latin: ["Zantedeschia", "Arum"], tasks: [
+  { key: "arum", name: "Arum d’Éthiopie (calla)", latin: ["Zantedeschia", "Arum"], tasks: [
     {"id": "planter", "label": "Planter les rhizomes", "kind": "plantation", "start": "03-01", "end": "05-31", "src": "jardinermalin", "note": "À 4 ou 5 cm de profondeur, pointe vers le haut."},
     {"id": "engrais", "label": "Premier engrais", "kind": "engrais", "start": "03-15", "end": "04-30", "src": "jardinermalin", "freq": "Puis toutes les 2 à 3 semaines de mai à août"},
     {"id": "rabattre", "label": "Couper le feuillage jauni", "kind": "taille", "start": "10-15", "end": "11-30", "src": "jardinermalin", "note": "Attendez qu’il soit entièrement jauni."},
@@ -376,7 +378,7 @@ export const CATALOG: CatalogEntry[] = [
     {"id": "frondes", "label": "Couper les frondes sèches", "kind": "taille", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
     {"id": "proteger", "label": "Protéger des fortes gelées", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
   ] },
-  { key: "fatsia", name: "Faux aralia (fatsia)", latin: ["Fatsia"], tasks: [
+  { key: "fatsia", name: "Fatsia du Japon (faux aralia)", latin: ["Fatsia"], tasks: [
     {"id": "taille", "label": "Taille, si besoin", "kind": "taille", "start": "02-20", "end": "03-31", "src": "jardinermalin", "note": "Quand les fortes gelées sont passées."},
     {"id": "voile", "label": "Voile d’hivernage ou rentrer le pot", "kind": "protection", "start": "11-15", "end": "12-31", "src": "jardinermalin"},
   ] },
@@ -476,5 +478,276 @@ export const CATALOG: CatalogEntry[] = [
   { key: "aeonium", name: "Aeonium", latin: ["Aeonium"], tasks: [
     {"id": "taille", "label": "Taille et boutures", "kind": "taille", "start": "09-15", "end": "11-15", "src": "jardinermalin"},
     {"id": "rentrer", "label": "Rentrer avant le gel", "kind": "protection", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "photinia", name: "Photinia", latin: ["Photinia"], tasks: [
+    {"id": "taille", "label": "Taille après floraison", "kind": "taille", "start": "05-15", "end": "06-30", "src": "jardinermalin"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "escallonia", name: "Escallonia", latin: ["Escallonia"], tasks: [
+    {"id": "taille-hiver", "label": "Rééquilibrer la silhouette", "kind": "taille", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+    {"id": "taille-ete", "label": "Rafraîchir après floraison, si besoin", "kind": "taille", "start": "08-20", "end": "09-30", "src": "jardinermalin"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+    {"id": "proteger", "label": "Pailler ou voiler en région froide", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "pittosporum", name: "Pittosporum", latin: ["Pittosporum"], tasks: [
+    {"id": "taille", "label": "Taille après floraison, si besoin", "kind": "taille", "start": "06-01", "end": "07-15", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Engrais", "kind": "engrais", "start": "03-01", "end": "04-15", "src": "jardinermalin"},
+    {"id": "proteger", "label": "Pailler ou voiler en région froide", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "eleagnus", name: "Éléagnus (chalef)", latin: ["Elaeagnus"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "03-15", "end": "05-15", "src": "jardinermalin", "note": "Après les fortes gelées."},
+    {"id": "taille-ete", "label": "Taille légère, si la haie grossit trop", "kind": "taille", "start": "08-20", "end": "09-30", "src": "jardinermalin"},
+  ] },
+  { key: "abelia", name: "Abélia", latin: ["Abelia", "Linnaea"], tasks: [
+    {"id": "taille", "label": "Taille légère", "kind": "taille", "start": "02-20", "end": "04-10", "src": "jardinermalin"},
+    {"id": "vieilles-branches", "label": "Retirer une ou deux vieilles branches à la base", "kind": "taille", "start": "02-20", "end": "04-10", "src": "jardinermalin", "freq": "Une fois toutes les quelques années"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "nandina", name: "Bambou sacré (nandina)", latin: ["Nandina"], tasks: [
+    {"id": "taille", "label": "Taille après floraison, si besoin", "kind": "taille", "start": "06-15", "end": "07-31", "src": "jardinermalin"},
+  ] },
+  { key: "deutzia", name: "Deutzia", latin: ["Deutzia"], tasks: [
+    {"id": "taille", "label": "Taille après floraison", "kind": "taille", "start": "06-15", "end": "07-31", "src": "jardinermalin", "note": "Raccourcissez d’environ moitié les rameaux de l’année."},
+    {"id": "engrais", "label": "Engrais arbustes à fleurs", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "spiree-printemps", name: "Spirée de printemps", latin: ["Spiraea arguta", "Spiraea cinerea", "Spiraea thunbergii", "Spiraea vanhouttei", "Spiraea prunifolia"], tasks: [
+    {"id": "taille", "label": "Taille juste après la floraison", "kind": "taille", "start": "05-01", "end": "06-15", "src": "jardinermalin"},
+  ] },
+  { key: "spiree-ete", name: "Spirée d’été", latin: ["Spiraea japonica", "Spiraea douglasii", "Spiraea billardii", "Spiraea"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "02-20", "end": "03-31", "src": "jardinermalin"},
+  ] },
+  { key: "berberis", name: "Berbéris (épine-vinette)", latin: ["Berberis"], tasks: [
+    {"id": "taille", "label": "Taille d’automne", "kind": "taille", "start": "10-01", "end": "11-15", "src": "jardinermalin", "note": "Épines : portez des gants épais."},
+    {"id": "taille-haie", "label": "Seconde taille, si en haie", "kind": "taille", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "ciste", name: "Ciste", latin: ["Cistus"], tasks: [
+    {"id": "taille", "label": "Taille légère après floraison", "kind": "taille", "start": "07-01", "end": "08-15", "src": "jardinermalin"},
+    {"id": "proteger", "label": "Pailler ou voiler en région froide", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "cornouiller-bois", name: "Cornouiller à bois coloré", latin: ["Cornus alba", "Cornus sericea", "Cornus sanguinea"], tasks: [
+    {"id": "rabattre", "label": "Rabattre à 20 ou 30 cm du sol", "kind": "taille", "start": "02-15", "end": "03-31", "src": "jardinermalin"},
+    {"id": "compost", "label": "Compost et paillage", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin", "freq": "Tous les 2 à 3 ans"},
+  ] },
+  { key: "cornouiller-fleurs", name: "Cornouiller à fleurs", latin: ["Cornus kousa", "Cornus florida", "Cornus"], tasks: [
+    {"id": "taille", "label": "Rééquilibrer après floraison, si besoin", "kind": "taille", "start": "06-15", "end": "07-31", "src": "jardinermalin"},
+    {"id": "compost", "label": "Compost et paillage", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin", "freq": "Tous les 2 à 3 ans"},
+  ] },
+  { key: "mahonia", name: "Mahonia", latin: ["Mahonia", "Berberis aquifolium"], tasks: [
+    {"id": "taille", "label": "Taille légère après floraison", "kind": "taille", "start": "04-01", "end": "05-15", "src": "jardinermalin"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "cotinus", name: "Arbre à perruques (cotinus)", latin: ["Cotinus"], tasks: [
+    {"id": "taille", "label": "Taille, si besoin", "kind": "taille", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+  ] },
+  { key: "laurier-sauce", name: "Laurier-sauce", latin: ["Laurus nobilis"], tasks: [
+    {"id": "taille", "label": "Taille après floraison", "kind": "taille", "start": "04-15", "end": "06-15", "src": "jardinermalin"},
+    {"id": "voile", "label": "Voile d’hivernage en climat froid", "kind": "protection", "start": "11-15", "end": "12-31", "src": "jardinermalin"},
+  ] },
+  { key: "arbousier", name: "Arbousier", latin: ["Arbutus"], tasks: [
+    {"id": "taille", "label": "Taille légère, si besoin", "kind": "taille", "start": "02-20", "end": "04-10", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "10-01", "end": "12-31", "src": "jardinermalin"},
+    {"id": "proteger", "label": "Protéger les jeunes plants et les pots", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "albizia", name: "Albizia (arbre à soie)", latin: ["Albizia"], tasks: [
+    {"id": "bois-mort", "label": "Retirer le bois mort ou mal placé", "kind": "taille", "start": "03-01", "end": "04-15", "src": "usage"},
+    {"id": "proteger", "label": "Pailler les jeunes arbres", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "skimmia", name: "Skimmia", latin: ["Skimmia"], tasks: [
+    {"id": "taille", "label": "Pincer après floraison, si besoin", "kind": "taille", "start": "05-15", "end": "06-20", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Compost ou engrais terre de bruyère", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "bruyere", name: "Bruyère", latin: ["Calluna", "Erica"], tasks: [
+    {"id": "taille-ete", "label": "Tailler les bruyères d’été", "kind": "taille", "start": "03-01", "end": "04-10", "src": "usage", "note": "Ne coupez pas dans le vieux bois."},
+    {"id": "taille-hiver", "label": "Tailler les bruyères d’hiver défleuries", "kind": "taille", "start": "04-01", "end": "05-15", "src": "usage"},
+  ] },
+  { key: "pieris", name: "Andromède (pieris)", latin: ["Pieris"], tasks: [
+    {"id": "fleurs", "label": "Couper les fleurs fanées", "kind": "taille", "start": "04-15", "end": "06-15", "src": "usage"},
+    {"id": "engrais", "label": "Engrais terre de bruyère", "kind": "engrais", "start": "03-15", "end": "04-30", "src": "usage"},
+  ] },
+  { key: "ceanothe", name: "Céanothe", latin: ["Ceanothus"], tasks: [
+    {"id": "persistant", "label": "Taille après floraison, si persistant", "kind": "taille", "start": "06-01", "end": "07-15", "src": "usage"},
+    {"id": "caduc", "label": "Taille courte, si caduc", "kind": "taille", "start": "03-01", "end": "04-10", "src": "usage"},
+  ] },
+  { key: "sureau", name: "Sureau", latin: ["Sambucus"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "02-01", "end": "03-20", "src": "usage"},
+  ] },
+  { key: "gardenia", name: "Gardénia", latin: ["Gardenia"], tasks: [
+    {"id": "engrais", "label": "Engrais terre de bruyère", "kind": "engrais", "start": "04-01", "end": "05-15", "src": "usage"},
+    {"id": "taille", "label": "Taille légère après floraison", "kind": "taille", "start": "09-01", "end": "10-15", "src": "usage"},
+    {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "lupin", name: "Lupin", latin: ["Lupinus"], tasks: [
+    {"id": "hampes", "label": "Couper les fleurs fanées au plus court", "kind": "taille", "start": "06-15", "end": "07-31", "src": "jardinermalin"},
+    {"id": "nettoyer", "label": "Couper le feuillage fané", "kind": "taille", "start": "11-15", "end": "01-31", "src": "jardinermalin"},
+    {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "09-15", "end": "11-15", "src": "jardinermalin", "freq": "Tous les 4 ou 5 ans"},
+  ] },
+  { key: "heuchere", name: "Heuchère", latin: ["Heuchera", "Heucherella"], tasks: [
+    {"id": "nettoyer", "label": "Retirer les feuilles abîmées", "kind": "taille", "start": "03-01", "end": "04-10", "src": "usage"},
+    {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "03-15", "end": "04-30", "src": "usage", "freq": "Tous les 3 à 4 ans"},
+  ] },
+  { key: "delphinium", name: "Delphinium (pied-d’alouette)", latin: ["Delphinium"], tasks: [
+    {"id": "tuteurer", "label": "Tuteurer les grandes tiges", "kind": "soin", "start": "04-15", "end": "05-31", "src": "usage"},
+    {"id": "refleurir", "label": "Couper les tiges défleuries", "kind": "taille", "start": "06-20", "end": "08-15", "src": "jardinermalin"},
+    {"id": "rabattre", "label": "Rabattre les tiges", "kind": "taille", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+    {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "03-15", "end": "05-15", "src": "jardinermalin", "freq": "Seulement si la touffe s’essouffle"},
+  ] },
+  { key: "rose-tremiere", name: "Rose trémière", latin: ["Alcea"], tasks: [
+    {"id": "semer", "label": "Semer ou planter", "kind": "plantation", "start": "03-15", "end": "05-31", "src": "jardinermalin"},
+    {"id": "couper", "label": "Couper les tiges défleuries", "kind": "taille", "start": "09-15", "end": "11-15", "src": "jardinermalin", "note": "Laissez-en quelques-unes pour qu’elle se ressème."},
+  ] },
+  { key: "muguet", name: "Muguet", latin: ["Convallaria"], tasks: [
+    {"id": "planter", "label": "Planter les griffes", "kind": "plantation", "start": "10-01", "end": "11-30", "src": "jardinermalin", "note": "Ou en mars en région froide. Plante très toxique."},
+  ] },
+  { key: "sedum", name: "Orpin (sedum)", latin: ["Sedum", "Phedimus", "Hylotelephium"], tasks: [
+    {"id": "couper", "label": "Couper les tiges sèches", "kind": "taille", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+    {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "03-15", "end": "05-15", "src": "jardinermalin", "freq": "Tous les 3 à 5 ans"},
+  ] },
+  { key: "chrysantheme", name: "Chrysanthème", latin: ["Chrysanthemum"], tasks: [
+    {"id": "pincer", "label": "Pincer les jeunes pousses", "kind": "taille", "start": "05-01", "end": "06-30", "src": "jardinermalin"},
+    {"id": "rabattre", "label": "Rabattre à 10 cm après floraison", "kind": "taille", "start": "11-15", "end": "12-31", "src": "jardinermalin"},
+    {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+    {"id": "proteger", "label": "Mettre le pot hors gel", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "fougere", name: "Fougère de jardin", latin: ["Dryopteris", "Polystichum", "Athyrium", "Asplenium", "Matteuccia", "Osmunda", "Polypodium"], tasks: [
+    {"id": "frondes", "label": "Couper les frondes sèches", "kind": "taille", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+    {"id": "diviser", "label": "Diviser la touffe", "kind": "plantation", "start": "09-15", "end": "11-15", "src": "jardinermalin", "freq": "Seulement pour multiplier la plante"},
+  ] },
+  { key: "lis", name: "Lis", latin: ["Lilium"], tasks: [
+    {"id": "planter", "label": "Planter les bulbes", "kind": "plantation", "start": "10-01", "end": "11-30", "src": "usage"},
+    {"id": "couper", "label": "Couper les tiges sèches", "kind": "taille", "start": "10-01", "end": "11-15", "src": "usage", "note": "Attendez que le feuillage ait jauni."},
+  ] },
+  { key: "ail-ornement", name: "Ail d’ornement (allium)", latin: ["Allium giganteum", "Allium hollandicum", "Allium aflatunense", "Allium cristophii"], tasks: [
+    {"id": "planter", "label": "Planter les bulbes", "kind": "plantation", "start": "09-15", "end": "11-30", "src": "usage"},
+  ] },
+  { key: "begonia", name: "Bégonia", latin: ["Begonia"], tasks: [
+    {"id": "planter", "label": "Planter dehors", "kind": "plantation", "start": "05-10", "end": "06-10", "src": "jardinermalin", "note": "Après les dernières gelées."},
+    {"id": "engrais", "label": "Commencer l’engrais", "kind": "engrais", "start": "06-01", "end": "06-30", "src": "jardinermalin", "freq": "Puis tous les 15 jours pendant la floraison"},
+    {"id": "arracher", "label": "Arracher et rentrer les tubercules", "kind": "protection", "start": "10-01", "end": "11-10", "src": "jardinermalin", "note": "Au sec, entre 10 et 13 °C."},
+  ] },
+  { key: "petunia", name: "Pétunia ou surfinia", latin: ["Petunia", "Calibrachoa"], tasks: [
+    {"id": "planter", "label": "Planter après les gelées", "kind": "plantation", "start": "04-15", "end": "05-31", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Commencer l’engrais plantes fleuries", "kind": "engrais", "start": "05-15", "end": "06-15", "src": "jardinermalin", "freq": "Puis toutes les semaines pendant la floraison"},
+  ] },
+  { key: "dipladenia", name: "Dipladénia", latin: ["Mandevilla", "Dipladenia"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "02-15", "end": "03-31", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Reprendre l’engrais", "kind": "engrais", "start": "05-01", "end": "05-31", "src": "jardinermalin", "freq": "Régulièrement jusqu’en septembre"},
+    {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "09-20", "end": "10-31", "src": "jardinermalin", "note": "Avant que les nuits passent sous 10 °C."},
+  ] },
+  { key: "solanum", name: "Faux jasmin (solanum)", latin: ["Solanum laxum", "Solanum jasminoides", "Solanum crispum", "Lycianthes"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "03-15", "end": "05-31", "src": "jardinermalin", "note": "Jamais à l’automne."},
+    {"id": "engrais", "label": "Engrais", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin", "freq": "À renouveler l’été"},
+    {"id": "pailler", "label": "Pailler épais les premières années", "kind": "protection", "start": "11-01", "end": "12-15", "src": "jardinermalin"},
+  ] },
+  { key: "tibouchina", name: "Tibouchina", latin: ["Tibouchina", "Pleroma"], tasks: [
+    {"id": "taille", "label": "Taille courte", "kind": "taille", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Reprendre l’engrais", "kind": "engrais", "start": "04-01", "end": "04-30", "src": "jardinermalin", "freq": "Puis une à deux fois par mois en été"},
+    {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "lantana", name: "Lantana", latin: ["Lantana"], tasks: [
+    {"id": "taille", "label": "Raccourcir chaque branche à 1 ou 2 yeux", "kind": "taille", "start": "01-15", "end": "03-15", "src": "jardinermalin"},
+    {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "bignone", name: "Bignone", latin: ["Campsis", "Bignonia"], tasks: [
+    {"id": "taille", "label": "Taille, si elle s’étend trop", "kind": "taille", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Engrais organique", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+  ] },
+  { key: "plumbago", name: "Plumbago (dentelaire du Cap)", latin: ["Plumbago"], tasks: [
+    {"id": "taille", "label": "Taille légère", "kind": "taille", "start": "02-20", "end": "04-10", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Reprendre l’engrais", "kind": "engrais", "start": "03-15", "end": "04-30", "src": "jardinermalin", "freq": "Puis tous les 15 jours jusqu’à la fin des fleurs"},
+    {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "kaki", name: "Plaqueminier (kaki)", latin: ["Diospyros"], tasks: [
+    {"id": "taille", "label": "Taille modérée", "kind": "taille", "start": "12-15", "end": "02-28", "src": "jardinermalin"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "10-01", "end": "11-30", "src": "jardinermalin"},
+  ] },
+  { key: "kiwi", name: "Kiwi", latin: ["Actinidia"], tasks: [
+    {"id": "taille-hiver", "label": "Taille d’hiver", "kind": "taille", "start": "12-01", "end": "02-28", "src": "jardinermalin", "note": "Hors gel."},
+    {"id": "taille-ete", "label": "Taille en vert", "kind": "taille", "start": "07-01", "end": "07-31", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Engrais organique", "kind": "engrais", "start": "02-15", "end": "03-20", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "10-15", "end": "11-30", "src": "jardinermalin", "note": "Avant les premières gelées."},
+  ] },
+  { key: "amandier", name: "Amandier", latin: ["Prunus dulcis", "Prunus amygdalus"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "02-15", "end": "03-15", "src": "jardinermalin", "note": "Par temps sec."},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "08-15", "end": "09-30", "src": "jardinermalin"},
+  ] },
+  { key: "pecher", name: "Pêcher ou nectarinier", latin: ["Prunus persica"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "02-15", "end": "03-31", "src": "usage"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "07-01", "end": "09-15", "src": "jardinermalin"},
+  ] },
+  { key: "abricotier", name: "Abricotier", latin: ["Prunus armeniaca"], tasks: [
+    {"id": "taille", "label": "Taille légère après récolte", "kind": "taille", "start": "08-15", "end": "09-30", "src": "usage"},
+    {"id": "compost", "label": "Compost au pied", "kind": "engrais", "start": "03-01", "end": "04-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-15", "end": "08-31", "src": "jardinermalin"},
+  ] },
+  { key: "cognassier", name: "Cognassier (coing)", latin: ["Cydonia"], tasks: [
+    {"id": "taille", "label": "Taille légère", "kind": "taille", "start": "11-15", "end": "03-10", "src": "jardinermalin", "freq": "Pas forcément chaque année"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "10-01", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "myrtillier", name: "Myrtillier", latin: ["Vaccinium"], tasks: [
+    {"id": "taille", "label": "Retirer les branches de plus de 3 ans", "kind": "taille", "start": "02-01", "end": "03-31", "src": "jardinermalin", "freq": "Tous les 3 à 4 ans"},
+    {"id": "engrais", "label": "Engrais", "kind": "engrais", "start": "03-15", "end": "05-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-15", "end": "08-31", "src": "jardinermalin"},
+  ] },
+  { key: "mandarinier", name: "Kumquat, oranger ou mandarinier en pot", latin: ["Citrus japonica", "Citrus reticulata", "Citrus sinensis", "Fortunella"], tasks: [
+    {"id": "sortir", "label": "Sortir le pot", "kind": "plantation", "start": "05-15", "end": "05-31", "src": "jardinermalin"},
+    {"id": "engrais", "label": "Reprendre l’engrais agrumes", "kind": "engrais", "start": "03-01", "end": "03-31", "src": "jardinermalin", "freq": "Puis environ tous les 15 jours jusqu’en septembre"},
+    {"id": "rentrer", "label": "Rentrer au frais et à la lumière", "kind": "protection", "start": "10-01", "end": "10-31", "src": "jardinermalin"},
+  ] },
+  { key: "rhubarbe", name: "Rhubarbe", latin: ["Rheum"], tasks: [
+    {"id": "engrais", "label": "Compost ou engrais", "kind": "engrais", "start": "03-01", "end": "04-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "04-15", "end": "09-30", "src": "jardinermalin", "note": "Pas la première année."},
+    {"id": "diviser", "label": "Diviser et renouveler le pied", "kind": "plantation", "start": "09-15", "end": "11-15", "src": "jardinermalin", "freq": "Tous les 5 à 10 ans"},
+  ] },
+  { key: "artichaut", name: "Artichaut", latin: ["Cynara"], tasks: [
+    {"id": "oeilletons", "label": "Prélever et planter des œilletons", "kind": "plantation", "start": "03-15", "end": "05-15", "src": "jardinermalin", "freq": "Quand le pied devient trop dense"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "05-15", "end": "10-15", "src": "jardinermalin"},
+    {"id": "proteger", "label": "Butter et pailler", "kind": "protection", "start": "10-15", "end": "11-30", "src": "jardinermalin"},
+  ] },
+  { key: "aubergine", name: "Aubergine", latin: ["Solanum melongena"], tasks: [
+    {"id": "planter", "label": "Planter après les gelées", "kind": "plantation", "start": "05-15", "end": "06-20", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "07-15", "end": "10-15", "src": "jardinermalin"},
+  ] },
+  { key: "poivron", name: "Poivron ou piment", latin: ["Capsicum"], tasks: [
+    {"id": "planter", "label": "Planter", "kind": "plantation", "start": "05-10", "end": "05-31", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "07-15", "end": "09-30", "src": "jardinermalin"},
+  ] },
+  { key: "haricot", name: "Haricot", latin: ["Phaseolus"], tasks: [
+    {"id": "semer", "label": "Semer", "kind": "plantation", "start": "04-20", "end": "07-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-15", "end": "10-15", "src": "jardinermalin"},
+  ] },
+  { key: "pomme-de-terre", name: "Pomme de terre", latin: ["Solanum tuberosum"], tasks: [
+    {"id": "planter", "label": "Planter", "kind": "plantation", "start": "03-15", "end": "04-30", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-15", "end": "10-15", "src": "jardinermalin"},
+  ] },
+  { key: "ail", name: "Ail ou échalote", latin: ["Allium sativum", "Allium ascalonicum"], tasks: [
+    {"id": "planter", "label": "Planter les gousses", "kind": "plantation", "start": "11-01", "end": "11-30", "src": "consoglobe"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-15", "end": "07-31", "src": "usage"},
+  ] },
+  { key: "carotte", name: "Carotte", latin: ["Daucus carota"], tasks: [
+    {"id": "semer", "label": "Semer", "kind": "plantation", "start": "03-15", "end": "07-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-15", "end": "11-15", "src": "jardinermalin"},
+  ] },
+  { key: "courge", name: "Courge, potiron ou potimarron", latin: ["Cucurbita maxima", "Cucurbita moschata"], tasks: [
+    {"id": "planter", "label": "Semer ou planter", "kind": "plantation", "start": "05-01", "end": "06-10", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "09-15", "end": "11-10", "src": "jardinermalin"},
+  ] },
+  { key: "concombre", name: "Concombre ou cornichon", latin: ["Cucumis"], tasks: [
+    {"id": "planter", "label": "Semer ou planter", "kind": "plantation", "start": "05-01", "end": "06-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "07-01", "end": "10-10", "src": "jardinermalin"},
+  ] },
+  { key: "basilic", name: "Basilic", latin: ["Ocimum"], tasks: [
+    {"id": "planter", "label": "Planter après les gelées", "kind": "plantation", "start": "05-01", "end": "06-15", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-01", "end": "10-10", "src": "jardinermalin"},
+  ] },
+  { key: "sauge", name: "Sauge", latin: ["Salvia"], tasks: [
+    {"id": "taille", "label": "Taille", "kind": "taille", "start": "03-15", "end": "04-30", "src": "jardinermalin", "note": "Après les fortes gelées."},
+  ] },
+  { key: "verveine-citronnelle", name: "Verveine citronnelle", latin: ["Aloysia"], tasks: [
+    {"id": "taille", "label": "Rabattre à environ 20 cm", "kind": "taille", "start": "04-01", "end": "04-30", "src": "jardinermalin"},
+    {"id": "recolte", "label": "Récolte", "kind": "recolte", "start": "06-01", "end": "09-30", "src": "jardinermalin"},
+    {"id": "rentrer", "label": "Rentrer le pot, ou protéger", "kind": "protection", "start": "10-01", "end": "11-10", "src": "jardinermalin"},
   ] },
 ]
